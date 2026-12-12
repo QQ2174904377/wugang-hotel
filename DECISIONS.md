@@ -129,8 +129,43 @@
 
 ---
 
-## G. 尚未决定 / 明确未做
+## G. 联机层（v3.2.0 追加）
 
-- **联机层**：整块未实现，见 `UNIMPLEMENTED.md`。
+### G1. 用手工交换的 WebRTC 握手码替代"6 位数字房号 + 校验位"
+- **决定**：房主点"开房"生成一段 SDP 邀请码（`pack()` 压缩后约 141 字符），玩家把回应码回传，房主粘入即连通。不做 6 位房号。
+- **依据**：策划书 13.6 的 6 位房号本质是**信令服务器**的产物——要有一个公共服务器把"房号"翻译成对方的 SDP。而指令词同时硬性要求"单机零外部请求、无后端"。二者不可兼得。6 位房号必须配一台服务器，所以选零服务器 + 手工码。
+- **影响**：**跨公网基本连不上**，只能同网段/同热点；必须手工传一次码（微信、当面对抄）。这是**有意偏离，不是遗漏**，已写入 `UNIMPLEMENTED.md` 第 1 节。
+
+### G2. `iceServers: []`——不引入任何公共 STUN
+- **决定**：`new RTCPeerConnection({iceServers: []})`，全文件零 `stun:` / `turn:` / CDN / 外部脚本。
+- **依据**：公共 STUN（如 `stun.l.google.com`）本身就是一次外部请求，且是可用性单点。指令词"零外部请求"优先。
+- **影响**：只能拿到 host 候选，NAT 后无法穿透。同网段可用，跨网段不可用。**Chrome 的 mDNS 候选混淆**（`xxx.local`）会让手工 SDP 里的候选变成主机名——已用"整段 SDP 原样传递"绕过（不做候选裁剪）。
+
+### G3. 房主一票决定平票，但"弃权"不算一票
+- **决定**：`aggregate()` 的指认/立场按真人票取多数；平票时若房主自己投了票，用房主那一票决定；房主弃权则退回**字典序**（结果可复现，不掷随机）。
+- **依据**：多人局必须有确定性结算，否则同一局面两次判定出不同结局，无法复盘。随机在联机里还会造成各端不一致。
+- **影响**：写入 `selftest` 联机节（多数票、平票房主决定、房主弃权、全员弃权四条断言）。
+
+### G4. 联机态复用单机 UI，但挡掉会写单机存档的动作
+- **决定**：`intercept(a, id, el)` 在非 solo 模式接管 `node / go2 / wall / ask / accuse / stance / drug / pier / ships / trade / give / skip / next / go / verdict`；`home` 先 `leave()` 再吞掉；`newgame / resume / again / export / start / tut / tutgo / tutn / tutans` 一律回"联机中：先退出房间再操作"。
+- **依据**：这些动作会掉回单机逻辑改 UI 的 `S` 并 `persist()` 写 `wghotel_main`，一边联机一边写坏单机存档。
+- **影响**：`t5` 的 `intercept` 断言覆盖"接管 node/skip"与"挡掉 newgame/resume/export"。
+
+### G5. 房主一个人也能开局
+- **决定**：`hostStart()` 在无人加入时自主 `buildRoom()`，空位由 AI 补足；`hostAdvance()/hostVerdict()` 加空态守卫。
+- **依据**：调试中实测 `hostStart` 后 `state() === null`、随后 `hostAdvance` 抛 `TypeError`——房主一个人点"进入旅馆"完全没反应。这是**真 bug**，不是设计取舍。
+- **影响**：修复后 `phase === "brief"`、视图切到 `brief`；`selftest`/`t5` 有对应断言。
+
+### G6. 联机层不进独立文件，仍内联进同一个 index.html
+- **决定**：`net_core.js` / `net_game.js` 作为第 7、8 个 `<script>` 块内联，产物仍是**单文件**。
+- **依据**：用户从第一轮起就要"一条固定链接、打开即玩"；第二交付物（另一个 html 或需要单独部署的联机页）违背该目标。
+- **影响**：`index.html` 189 KB（8 块），gzip 后仍远低于 1.5 MB 预算；`selftest.html` 由 8 块同步重建，不漂移。
+
+---
+
+## H. 尚未决定 / 明确未做
+
+- **6 位房号 / 掉线投票 / AI 托管标注**：未实现，见 `UNIMPLEMENTED.md` 第 1 节。
+- **真实跨设备 WebRTC 验证**：未做（无第二台设备、无真实浏览器网络环境）。
 - **真机验证**：iOS 12 Safari / Android 8 Chrome 未测，只能声明"未验证"。
-- **部署目标**：已采用 GitHub Pages，固定地址 https://qq2174904377.github.io/wugang-hotel/ 。
+- **部署目标**：等 GitHub 凭据，见 `授权清单.md`。
