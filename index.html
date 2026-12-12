@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="version" content="3.1.0">
+<meta name="version" content="3.2.0">
 <meta name="format-detection" content="telephone=no">
 <meta name="theme-color" content="#0d1417">
 <meta name="description" content="雾港旅馆 —— 8 人 92 分钟近海旅馆推理局，单页可玩。">
@@ -79,6 +79,10 @@ noscript p{color:#e0b0a0}
 .kv:last-child{border-bottom:0}
 .ok{color:#7fc6a0}.no{color:#c98d7c}
 @media (min-width:560px){#app{padding-top:20px}}
+.netcode{width:100%;background:#0b1113;color:#9fd0d6;border:1px solid #3c8b96;border-radius:8px;
+padding:9px 10px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11.5px;line-height:1.45;
+resize:vertical;word-break:break-all}
+.netcode:focus{outline:0;border-color:#5fb3c4}
 </style>
 </head>
 <body>
@@ -156,12 +160,16 @@ var CSS = [
 ".kv{display:flex;justify-content:space-between;font-size:13px;padding:5px 0;border-bottom:1px dotted #23343a}",
 ".kv:last-child{border-bottom:0}",
 ".ok{color:#7fc6a0}.no{color:#c98d7c}",
-"@media (min-width:560px){#app{padding-top:20px}}"
+"@media (min-width:560px){#app{padding-top:20px}}",
+".netcode{width:100%;background:#0b1113;color:#9fd0d6;border:1px solid #3c8b96;border-radius:8px;",
+"padding:9px 10px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11.5px;line-height:1.45;",
+"resize:vertical;word-break:break-all}",
+".netcode:focus{outline:0;border-color:#5fb3c4}"
 ].join("\n");
 
 </script>
 <script>
-var VERSION="3.1.0";
+var VERSION="3.2.0";
 var AP_PER_ROUND=5;
 var VERSION_DATE="2026-12-12";
 
@@ -993,7 +1001,49 @@ why:"鞋分在门内外、鞋底是湿泥、门缝被塞了纸条——三条都
   DG.AREA_ROUND = AREA_ROUND; DG.areaLocked = areaLocked; DG.searchNode = searchNode;
   DG.save = { main: saveMain, loadMain: loadMain, tut: saveTut, loadTut: loadTut };
   DG.getS = getS; DG.setS = setS;
+  /* ---------------- 阶段表（唯一来源） ----------------
+     联机层（房主权威）与单机 UI 必须共用同一张表，否则两边对"下一段是什么"
+     的判断会漂移。表放在引擎里，UI 侧改成引用 root.WG.PHASES。 */
+  var PHASES = [
+    { k: "brief", n: "开场", sec: 180, v: "brief", round: 0 },
+    { k: "explore1", n: "探索一", sec: 840, v: "explore", round: 1 },
+    { k: "meet1", n: "会议一", sec: 360, v: "meet", round: 1 },
+    { k: "hall1", n: "走廊", sec: 90, v: "hall", round: 1 },
+    { k: "explore2", n: "探索二", sec: 840, v: "explore", round: 2 },
+    { k: "meet2", n: "会议二", sec: 360, v: "meet", round: 2 },
+    { k: "hall2", n: "走廊", sec: 90, v: "hall", round: 2 },
+    { k: "explore3", n: "探索三", sec: 840, v: "explore", round: 3 },
+    { k: "meet3", n: "会议三", sec: 360, v: "meet", round: 3 },
+    { k: "hall3", n: "走廊", sec: 90, v: "hall", round: 3 },
+    { k: "explore4", n: "探索四", sec: 720, v: "explore", round: 4 },
+    { k: "final", n: "终局", sec: 480, v: "final", round: 4 },
+    { k: "ending", n: "结局", sec: 300, v: "ending", round: 4 }
+  ];
+
   DG.AP = AP_PER_ROUND;
+
+  /* 联机层需要的数据出口。ROLES/CLUES/NODES/AREAS/PUSHES 本是各脚本块的
+     顶层 var（浏览器全局，但不是 WG 成员），这里显式挂到 WG 上，
+     让联机层只依赖一个入口，不去猜全局变量名。 */
+  DG.ROLES = ROLES; DG.CLUES = CLUES; DG.NODES = NODES;
+  DG.AREAS = AREAS; DG.PUSHES = PUSHES; DG.PHASES = PHASES;
+  DG.ENDINGS = ENDINGS; DG.LEVELS = LEVELS; DG.RULES = RULES;
+  DG.RULE_6P_STANDARD = RULE_6P_STANDARD;
+
+  /* 门禁文案与线索查表：单机与联机必须同一套说法 */
+  DG.findClue = function (id) { return find(CLUES, id); };
+  DG.lockText = function (why) {
+    why = String(why || "");
+    if (why.indexOf("round:") === 0) { return "第 " + why.slice(6) + " 轮才开放"; }
+    if (why === "cellarKey") { return "铁门锁着：需要餐车夹层里的钥匙"; }
+    if (why === "attic") { return "封条未开：只能从阁楼天窗下来"; }
+    return "进不去";
+  };
+  DG.phaseMeta = function (k) {
+    var i;
+    for (i = 0; i < PHASES.length; i++) { if (PHASES[i].k === k) { return PHASES[i]; } }
+    return PHASES[0];
+  };
   DG.__state = null;
 
   root.WG = DG;
@@ -1411,21 +1461,9 @@ why:"鞋分在门内外、鞋底是湿泥、门缝被塞了纸条——三条都
   /* 区域开放轮次与门禁统一由引擎提供（WG.AREA_ROUND / WG.areaLocked），避免两处口径漂移 */
   var AREA_ROUND = root.WG.AREA_ROUND;
 
-  var PHASES = [
-    { k: "brief", n: "开场", sec: 180, v: "brief", round: 0 },
-    { k: "explore1", n: "探索一", sec: 840, v: "explore", round: 1 },
-    { k: "meet1", n: "会议一", sec: 360, v: "meet", round: 1 },
-    { k: "hall1", n: "走廊", sec: 90, v: "hall", round: 1 },
-    { k: "explore2", n: "探索二", sec: 840, v: "explore", round: 2 },
-    { k: "meet2", n: "会议二", sec: 360, v: "meet", round: 2 },
-    { k: "hall2", n: "走廊", sec: 90, v: "hall", round: 2 },
-    { k: "explore3", n: "探索三", sec: 840, v: "explore", round: 3 },
-    { k: "meet3", n: "会议三", sec: 360, v: "meet", round: 3 },
-    { k: "hall3", n: "走廊", sec: 90, v: "hall", round: 3 },
-    { k: "explore4", n: "探索四", sec: 720, v: "explore", round: 4 },
-    { k: "final", n: "终局", sec: 480, v: "final", round: 4 },
-    { k: "ending", n: "结局", sec: 300, v: "ending", round: 4 }
-  ];
+  /* 阶段表唯一来源在引擎（WG.PHASES）：单机与联机房主必须走同一张表，
+     否则"下一段是什么"两处判断会漂移。这里只取引用，不再本地复制一份。 */
+  var PHASES = root.WG.PHASES;
 
   /* ---------------- 错误可见化，禁止静默白屏 ---------------- */
   function fail(msg) {
@@ -1634,8 +1672,12 @@ why:"鞋分在门内外、鞋底是湿泥、门缝被塞了纸条——三条都
       '<button class="btn gh" data-a="tut">新手教程</button>' +
       '<button class="btn gh" data-a="help">规则说明</button>' +
       '<button class="btn gh" data-a="about">关于</button></div>' +
+      '<div class="row" style="justify-content:center;margin-top:6px">' +
+      '<button class="btn gh" data-a="net">局域网联机</button></div>' +
       '<p class="hint" style="margin-top:12px">教程是独立沙盒，不会影响你的正片存档。' +
-      '建议第一次先跑教程，约 5 分钟。</p></div>';
+      '建议第一次先跑教程，约 5 分钟。</p>' +
+      '<p class="hint">联机不需要服务器、也不连外网：房主开房后双方手工交换一次码即可直连。' +
+      '单机模式则完全不产生任何网络请求。</p></div>';
     return h;
   }
 
@@ -2359,6 +2401,8 @@ why:"鞋分在门内外、鞋底是湿泥、门缝被塞了纸条——三条都
       h = viewAbout();
     } else if (view === "tut") {
       h = viewTut();
+    } else if (view === "net" && root.WGNetGame) {
+      h = root.WGNetGame.viewLobby();
     } else if (!S) {
       h = viewTitle();
     } else if (view === "brief") {
@@ -2418,6 +2462,9 @@ why:"鞋分在门内外、鞋底是湿泥、门缝被塞了纸条——三条都
 
   function handle(a, id, el) {
     if (a === "closeMask") { closeMask(); return; }
+    /* 联机态下所有游戏动作先交给规则层：房主改权威状态再广播，
+       玩家只发意图。返回 true 表示已接管，不再走本地单机逻辑。 */
+    if (root.WGNetGame && root.WGNetGame.intercept(a, id, el)) { return; }
     if (a === "newgame") { view = "setup"; window.__setup = { role: "lin", players: 8, diff: "casual", bots: 7, botLv: 2 }; render(); return; }
     /* 遮罩里的按钮（如教程“回到标题”）不会自己消失，回标题前必须清掉，
        否则残留遮罩会盖住标题页，看起来像白屏/点不动。 */
@@ -2460,6 +2507,68 @@ why:"鞋分在门内外、鞋底是湿泥、门缝被塞了纸条——三条都
         "主存档的内容哈希不会因为跑教程而变化。</p>",
         [["回到标题", "home"]]);
       T = null;
+      return;
+    }
+
+    /* ---------------- 局域网联机（零服务器） ---------------- */
+    if (a === "net") {
+      if (!root.WGNetGame) { toast("联机模块未加载"); return; }
+      stopTimer(); stopBots(); closeMask();
+      root.WGNetGame.open();
+      return;
+    }
+    if (a === "netjoin") {
+      if (!root.WGNetGame) { return; }
+      root.WGNetGame.startGuest();
+      return;
+    }
+    if (a === "nethostgo") {
+      if (!root.WGNetGame) { return; }
+      var hn = $("hostname"), hr = $("hostrole");
+      var o2 = window.__setup || {};
+      root.WGNetGame.startHost(
+        hn && hn.value ? hn.value : "房主",
+        hr && hr.value ? hr.value : (o2.role || "lin"),
+        o2.diff || "casual",
+        o2.bots === undefined ? 7 : o2.bots);
+      return;
+    }
+    if (a === "netnew") {
+      if (!root.WGNetGame) { return; }
+      root.WGNetGame.newInvite();
+      return;
+    }
+    if (a === "netanswer") {
+      if (!root.WGNetGame) { return; }
+      var ac = $("anscode");
+      root.WGNetGame.submitAnswer(ac ? ac.value.replace(/\s+/g, "") : "");
+      return;
+    }
+    if (a === "netgo") {
+      if (!root.WGNetGame) { return; }
+      var jc = $("joincode"), jn = $("joinname"), jr = $("joinrole");
+      if (jn) { root.WGNetGame.setJoinName(jn.value); }
+      if (jr) { root.WGNetGame.setJoinRole(jr.value); }
+      root.WGNetGame.submitInvite(jc ? jc.value.replace(/\s+/g, "") : "");
+      return;
+    }
+    if (a === "netstart") {
+      if (!root.WGNetGame) { return; }
+      root.WGNetGame.hostStart();
+      return;
+    }
+    if (a === "netleave") {
+      if (!root.WGNetGame) { return; }
+      root.WGNetGame.leave();
+      return;
+    }
+    if (a === "netcopy") {
+      /* 手机浏览器不保证 execCommand 成功，先保证"选中"这件事一定发生：
+         用户长按/点一下就只剩复制。 */
+      var ta = $(id);
+      if (ta && ta.select) { ta.select(); }
+      if (ta && ta.setSelectionRange) { try { ta.setSelectionRange(0, 99999); } catch (e2) {} }
+      toast("已全选，长按复制");
       return;
     }
 
@@ -2560,6 +2669,40 @@ why:"鞋分在门内外、鞋底是湿泥、门缝被塞了纸条——三条都
     return phaseMeta(S.phase).v;
   }
 
+  /* ---------------- 联机层的 UI 出口 ----------------
+     联机规则层（WGNetGame）不碰 DOM，只通过这一组函数改画面。
+     之前这里不存在，导致 root.WGUI 恒为 undefined，联机层所有 UI 调用空转。 */
+  function setS(v) { S = v; }
+  function setView(v) { view = v; }
+  function getView() { return view; }
+  function setClock(ms) {
+    left = (typeof ms === "number" ? ms : 0);
+    if (!timer) { paintClock(); }
+  }
+  function showNode(node, got) {
+    if (!node) { return; }
+    var box = '<div class="hd"><h1>' + esc(node.n || node.i || "") + "</h1>" +
+      '<span class="hint">' + esc(node.t || node.t2 || "") + "</span></div>";
+    box += '<div class="x" style="white-space:pre-wrap;font-size:13.5px">' + esc(node.a || "") + "</div>";
+    if (node.note) { box += '<p class="hint">' + esc(node.note) + "</p>"; }
+    if (got && got.length) {
+      box += '<p class="fl">得到线索</p>';
+      var i, c;
+      for (i = 0; i < got.length; i++) {
+        c = U.find(CLUES, got[i]);
+        box += '<p class="sub">· <b>' + esc(got[i]) + "</b> " + esc(c ? c.n : "") + "</p>";
+      }
+    } else {
+      box += '<p class="hint">没有产出线索，但你知道了一些事。</p>';
+    }
+    showSheet(box, [["知道了", "closeMask"]]);
+  }
+  root.WGUI = {
+    render: render, toast: toast,
+    setS: setS, setView: setView, getView: getView, setClock: setClock,
+    showNode: showNode
+  };
+
   /* ---------------- 启动 ---------------- */
   function boot() {
     try {
@@ -2581,6 +2724,1147 @@ why:"鞋分在门内外、鞋底是湿泥、门缝被塞了纸条——三条都
   }
 })(window);
 
+</script>
+
+
+<script>
+/* 雾港旅馆 · 局域网联机核心（ES5，零外部请求）
+   手动握手码：把 SDP 压成一段可复制的短码，双方各复制一次即可直连。
+   不依赖任何信令服务器，也不依赖任何第三方脚本。 */
+(function (root) {
+  "use strict";
+
+  /* ---------------- 连接码压缩表 ---------------- */
+  /* 占位符纪律：只能用 0x01-0x1F 且**必须避开 0x0A(LF) 与 0x0D(CR)**。
+     这两个字符是 SDP 的行分隔符，一旦作为占位符落进正文，
+     按行切分时就会把一条 candidate 劈成两截，候选表静默丢失、
+     连接永远停在 gathering。这里用 \u0014 / \u0015 顶替原来的
+     \u000a / \u000d —— 这是实测出来的坑，不是理论洁癖。 */
+  var TOK = [
+    ["a=candidate:", "\u0001"],
+    [" generation 0", "\u0002"],
+    ["a=fingerprint:sha-256 ", "\u0003"],
+    ["a=ice-ufrag:", "\u0004"],
+    ["a=ice-pwd:", "\u0005"],
+    ["a=setup:", "\u0006"],
+    ["a=sctp-port:", "\u0007"],
+    ["m=application 9 UDP/DTLS/SCTP webrtc-datachannel", "\u0008"],
+    ["a=mid:0", "\u0009"],
+    ["a=ice-options:trickle", "\u0014"],
+    ["a=max-message-size:262144", "\u000b"],
+    ["a=end-of-candidates", "\u000c"],
+    ["a=group:BUNDLE 0", "\u0015"],
+    ["a=msid-semantic: WMS", "\u000e"],
+    [" typ host", "\u000f"],
+    [" typ srflx", "\u0010"],
+    [" udp ", "\u0011"],
+    ["c=IN IP4 0.0.0.0", "\u0012"],
+    ["o=- 0 0 IN IP4 127.0.0.1", "\u0013"]
+  ];
+
+  function b64enc(s) {
+    var abc = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
+    var out = "", i, c1, c2, c3;
+    for (i = 0; i < s.length; i += 3) {
+      c1 = s.charCodeAt(i) & 255;
+      c2 = i + 1 < s.length ? s.charCodeAt(i + 1) & 255 : 0;
+      c3 = i + 2 < s.length ? s.charCodeAt(i + 2) & 255 : 0;
+      out += abc.charAt(c1 >> 2);
+      out += abc.charAt(((c1 & 3) << 4) | (c2 >> 4));
+      out += i + 1 < s.length ? abc.charAt(((c2 & 15) << 2) | (c3 >> 6)) : "";
+      out += i + 2 < s.length ? abc.charAt(c3 & 63) : "";
+    }
+    return out;
+  }
+  function b64dec(s) {
+    var abc = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
+    var map = {}, out = "", i, b = [], pad = 0;
+    for (i = 0; i < abc.length; i++) { map[abc.charAt(i)] = i; }
+    for (i = 0; i < s.length; i++) {
+      if (!Object.prototype.hasOwnProperty.call(map, s.charAt(i))) { continue; }
+      b.push(map[s.charAt(i)]);
+    }
+    for (i = 0; i + 1 < b.length; i += 4) {
+      out += String.fromCharCode((b[i] << 2) | (b[i + 1] >> 4));
+      if (i + 2 < b.length) { out += String.fromCharCode(((b[i + 1] & 15) << 4) | (b[i + 2] >> 2)); }
+      if (i + 3 < b.length) { out += String.fromCharCode(((b[i + 2] & 3) << 6) | b[i + 3]); }
+    }
+    return out;
+  }
+
+  /* 只保留重建连接必需的行，其余丢弃 */
+  function pack(sdp) {
+    var lines = String(sdp).split(/\r?\n/), keep = [], i, L;
+    for (i = 0; i < lines.length; i++) {
+      L = lines[i];
+      if (!L) { continue; }
+      if (L.indexOf("a=candidate:") === 0 || L.indexOf("a=fingerprint:") === 0 ||
+          L.indexOf("a=ice-ufrag:") === 0 || L.indexOf("a=ice-pwd:") === 0 ||
+          L.indexOf("a=setup:") === 0 || L.indexOf("a=sctp-port:") === 0 ||
+          L.indexOf("a=mid:") === 0 || L.indexOf("a=ice-options:") === 0 ||
+          L.indexOf("a=max-message-size:") === 0 || L.indexOf("a=group:") === 0 ||
+          L.indexOf("a=msid-semantic:") === 0 || L.indexOf("m=") === 0 ||
+          L.indexOf("c=") === 0 || L.indexOf("a=end-of-candidates") === 0) {
+        keep.push(L);
+      }
+    }
+    var s = keep.join("\n"), t;
+    for (i = 0; i < TOK.length; i++) {
+      t = TOK[i];
+      while (s.indexOf(t[0]) >= 0) { s = s.replace(t[0], t[1]); }
+    }
+    return "W1" + b64enc(s);
+  }
+
+  function unpack(code) {
+    var s = String(code || "").replace(/\s+/g, "");
+    if (s.indexOf("W1") !== 0) { return ""; }
+    s = b64dec(s.slice(2));
+    var i;
+    for (i = TOK.length - 1; i >= 0; i--) {
+      while (s.indexOf(TOK[i][1]) >= 0) { s = s.replace(TOK[i][1], TOK[i][0]); }
+    }
+    var head = ["v=0", "o=- 0 0 IN IP4 127.0.0.1", "s=-", "t=0 0"];
+    var lines = s.split("\n"), out = [], hasMid = false, j;
+    for (j = 0; j < lines.length; j++) {
+      if (lines[j].indexOf("a=mid:") === 0) { hasMid = true; }
+    }
+    out = out.concat(head);
+    for (j = 0; j < lines.length; j++) {
+      if (lines[j]) { out.push(lines[j]); }
+    }
+    if (!hasMid) { out.push("a=mid:0"); }
+    /* 缺 sctp-port 时补默认值，否则 Chrome 会拒绝这行 m= */
+    var hasSctp = false;
+    for (j = 0; j < out.length; j++) { if (out[j].indexOf("a=sctp-port:") === 0) { hasSctp = true; } }
+    if (!hasSctp) { out.push("a=sctp-port:5000"); }
+    return out.join("\r\n") + "\r\n";
+  }
+
+  /* ---------------- 简易事件总线 ---------------- */
+  var handlers = {};
+  function on(k, fn) { (handlers[k] = handlers[k] || []).push(fn); }
+  function emit(k, v) {
+    var a = handlers[k] || [], i;
+    for (i = 0; i < a.length; i++) { try { a[i](v); } catch (e) {} }
+  }
+
+  /* ---------------- 连接管理 ---------------- */
+  var role = "none";     /* none | host | guest */
+  var links = [];         /* host: [{pc, dc, name, ok}] ; guest: 单条 */
+  var pending = null;    /* host 正在等待回应码的那条 */
+
+  function newPC() {
+    var cfg = { iceServers: [] };
+    return new root.RTCPeerConnection(cfg);
+  }
+
+  function waitIce(pc, cb) {
+    var done = false;
+    function fin() {
+      if (done) { return; }
+      done = true;
+      cb(pc.localDescription ? pc.localDescription.sdp : "");
+    }
+    if (pc.iceGatheringState === "complete") { setTimeout(fin, 0); return; }
+    pc.onicegatheringstatechange = function () {
+      if (pc.iceGatheringState === "complete") { fin(); }
+    };
+    setTimeout(fin, 3500);   /* 局域网通常 200ms 内收齐，3.5s 是兜底 */
+  }
+
+  function wire(dc, meta) {
+    dc.onopen = function () {
+      meta.ok = true;
+      emit("status", statusAll());
+      emit("open", meta);
+    };
+    dc.onclose = function () {
+      meta.ok = false;
+      emit("status", statusAll());
+      emit("close", meta);
+    };
+    dc.onerror = function () { meta.ok = false; emit("status", statusAll()); };
+    dc.onmessage = function (ev) {
+      var m = null;
+      try { m = JSON.parse(ev.data); } catch (e) { return; }
+      if (!m || !m.t) { return; }
+      m._from = meta;
+      emit("msg", m);
+    };
+    /* 断线重连不做自动，交给 UI 提示，避免静默失败 */
+  }
+
+  function statusAll() {
+    var n = 0, i;
+    for (i = 0; i < links.length; i++) { if (links[i].ok) { n++; } }
+    return { role: role, count: n, total: links.length, names: names() };
+  }
+  function names() {
+    var a = [], i;
+    for (i = 0; i < links.length; i++) { if (links[i].ok) { a.push(links[i].name || "玩家"); } }
+    return a;
+  }
+
+  /* --- 房主：生成邀请码 --- */
+  function hostCreate(name, cb) {
+    role = "host";
+    var pc = newPC();
+    var meta = { pc: pc, dc: null, name: "", ok: false };
+    var dc = pc.createDataChannel("wg", { ordered: true });
+    meta.dc = dc;
+    wire(dc, meta);
+    pc.onconnectionstatechange = function () {
+      if (pc.connectionState === "failed" || pc.connectionState === "closed") {
+        meta.ok = false;
+        emit("status", statusAll());
+      }
+    };
+    pending = meta;
+    pc.createOffer().then(function (o) {
+      return pc.setLocalDescription(o);
+    }).then(function () {
+      waitIce(pc, function (sdp) {
+        links.push(meta);
+        cb(pack(sdp));
+      });
+    })["catch"](function (e) { cb(""); emit("error", "生成邀请码失败：" + e.message); });
+  }
+
+  /* --- 房主：贴入玩家的回应码 --- */
+  function hostAccept(code) {
+    var sdp = unpack(code);
+    if (!sdp) { emit("error", "回应码无效"); return false; }
+    if (!pending) { emit("error", "没有等待中的连接"); return false; }
+    pending.pc.setRemoteDescription({ type: "answer", sdp: sdp })["catch"](function (e) {
+      emit("error", "连接失败：" + e.message);
+    });
+    return true;
+  }
+
+  /* --- 玩家：贴入邀请码，拿到回应码 --- */
+  function guestJoin(code, name, cb) {
+    role = "guest";
+    var sdp = unpack(code);
+    if (!sdp) { cb("", "邀请码无效"); return; }
+    var pc = newPC();
+    var meta = { pc: pc, dc: null, name: name || "玩家", ok: false };
+    links = [meta];
+    pc.ondatachannel = function (ev) {
+      meta.dc = ev.channel;
+      wire(ev.channel, meta);
+    };
+    pc.onconnectionstatechange = function () {
+      if (pc.connectionState === "failed" || pc.connectionState === "closed") {
+        meta.ok = false;
+        emit("status", statusAll());
+      }
+    };
+    pc.setRemoteDescription({ type: "offer", sdp: sdp }).then(function () {
+      return pc.createAnswer();
+    }).then(function (a) {
+      return pc.setLocalDescription(a);
+    }).then(function () {
+      waitIce(pc, function (localSdp) { cb(pack(localSdp), ""); });
+    })["catch"](function (e) { cb("", "握手失败：" + e.message); });
+  }
+
+  /* --- 发送 --- */
+  function send(msg) {
+    var s = JSON.stringify(msg), i, n = 0;
+    for (i = 0; i < links.length; i++) {
+      if (links[i].ok && links[i].dc && links[i].dc.readyState === "open") {
+        try { links[i].dc.send(s); n++; } catch (e) {}
+      }
+    }
+    return n;
+  }
+
+  /* 只发给某一条连接（房主给单个玩家回执用） */
+  function sendOne(meta, msg) {
+    if (!meta || !meta.dc || meta.dc.readyState !== "open") { return false; }
+    try { meta.dc.send(JSON.stringify(msg)); return true; } catch (e) { return false; }
+  }
+
+  function reset() {
+    var i;
+    for (i = 0; i < links.length; i++) {
+      try { links[i].dc && links[i].dc.close(); } catch (e) {}
+      try { links[i].pc.close(); } catch (e) {}
+    }
+    links = [];
+    pending = null;
+    role = "none";
+  }
+
+  root.WGNet = {
+    on: on, emit: emit, hostCreate: hostCreate, hostAccept: hostAccept,
+    guestJoin: guestJoin, send: send, sendOne: sendOne, reset: reset, names: names,
+    status: statusAll, role: function () { return role; },
+    pack: pack, unpack: unpack, links: function () { return links; }
+  };
+})(window);
+</script>
+<script>
+/* 雾港旅馆 · 联机规则层（ES5）
+   拓扑：房主权威星型（房主 ↔ 7 人）。房主持有唯一权威状态，
+   每个真人席位有自己的行动点池、已搜表与私有线索；
+   团队已知只能由上墙 / 系统推送 / 会议公开说出产生（8.1 三态合并）。
+   网络层只做“把谁的话送到谁那里”，判定全在房主本地完成。 */
+(function (root) {
+  "use strict";
+
+  var U = root.WG.util;
+  var AP = root.WG.AP || 5;
+
+  var mode = "solo";      /* solo | host | client */
+  var me = "p0";
+  var A = null;           /* 房主权威状态 */
+  var phase = "idle";     /* 大厅状态机 */
+  var invite = "";        /* 房主当前邀请码 */
+  var answer = "";        /* 玩家回应码 */
+  var pendingSeat = null; /* 房主：等待回应码的那条连接 */
+  var joinName = "";
+  var joinRole = "";
+  var errMsg = "";
+  var leftMs = 0;
+  var lastMsg = "";
+  var hostTimer = null;
+  var botTimer = null;
+
+  var CARRY = { lin: ["C06"], xu: ["C13", "C15"], luo: ["C14"] };
+  var DROP6 = ["xu", "luo"], DROP7 = ["luo"];
+
+  function H() { return root.WGUI; }
+  function rerender() { var u = H(); if (u) { u.render(); } }
+  function say(m) { var u = H(); if (u) { u.toast(m); } }
+  function esc(s) { return U.esc(s); }
+
+  function phaseList() { return root.WG.PHASES || []; }
+  function metaOf(k) {
+    var p = phaseList(), i;
+    for (i = 0; i < p.length; i++) { if (p[i].k === k) { return p[i]; } }
+    return p[0];
+  }
+
+  /* ---------------- 房间构建 ---------------- */
+  /* people: [{sid, name, role}] 第 0 个是房主 */
+  function buildRoom(people, opt) {
+    opt = opt || {};
+    var players = people.length + (opt.bots === undefined ? 0 : opt.bots);
+    if (players < 6) { players = 6; }
+    if (players > 8) { players = 8; }
+    /* newState 会把"我"的随身线索直接写进全局 known/held（单机里"我"就是唯一真人，
+       这是对的）。联机里它只代表房主一个人，必须立刻把这三样清空，
+       随身线索只留在 seatHeld[sid] 里，否则其他玩家开局就能看到房主的私密线索。 */
+    var st = root.WG.newState({ role: people[0].role, players: players, diff: opt.diff || "casual", bots: players - people.length });
+    st.known = {};
+    st.held = {};
+    st.done = {};
+    st.wall = {};
+    st.iq = {};
+    st.accused = "";
+    st.stance = "";
+    st.answeredDrug = false;
+    var drop = players === 6 ? DROP6 : (players === 7 ? DROP7 : []);
+    var pool = [], i, j, R = root.WG.ROLES || [];
+    for (i = 0; i < R.length; i++) {
+      if (drop.indexOf(R[i].id) < 0) { pool.push(R[i]); }
+    }
+    var used = {}, seats = [];
+    for (i = 0; i < people.length; i++) {
+      var rr = people[i].role;
+      if (!inPool(pool, rr) || used[rr]) {
+        rr = firstFree(pool, used);
+      }
+      used[rr] = 1;
+      seats.push({ id: people[i].sid, role: rr, name: people[i].name || ("玩家" + (i + 1)), bot: false, online: true });
+    }
+    var bi = 0;
+    for (i = 0; i < pool.length; i++) {
+      if (used[pool[i].id]) { continue; }
+      bi++;
+      seats.push({ id: "b" + bi, role: pool[i].id, name: pool[i].name + "（AI）", bot: true, online: true });
+    }
+    st.seats = seats;
+    st.players = pool.length;
+    st.diff = opt.diff || "casual";
+    st.net = true;
+    st.botLv = opt.botLv || 2;
+    st.seatBud = {};
+    st.seatHeld = {};
+    st.seatWall = {};
+    st.seatIq = {};
+    st.seatAccused = {};
+    st.seatStance = {};
+    st.seatDrug = {};
+    st.wallLog = {};
+    for (i = 0; i < seats.length; i++) {
+      if (seats[i].bot) { continue; }
+      st.seatBud[seats[i].id] = { ap: AP, done: {} };
+      st.seatHeld[seats[i].id] = {};
+      st.seatWall[seats[i].id] = {};
+      st.seatIq[seats[i].id] = {};
+      st.seatAccused[seats[i].id] = "";
+      st.seatStance[seats[i].id] = "";
+      st.seatDrug[seats[i].id] = false;
+      grantCarry(st, seats[i].id, seats[i].role);
+    }
+    if (root.WG.bots && root.WG.bots.init) { root.WG.bots.init(st); }
+    st.phase = "brief"; st.round = 0; st.pos = "A1";
+    return st;
+  }
+  function inPool(pool, id) {
+    var i; for (i = 0; i < pool.length; i++) { if (pool[i].id === id) { return true; } } return false;
+  }
+  function firstFree(pool, used) {
+    var i; for (i = 0; i < pool.length; i++) { if (!used[pool[i].id]) { return pool[i].id; } } return pool[0].id;
+  }
+  function grantCarry(st, sid, role) {
+    var list = CARRY[role] || [], i, id;
+    for (i = 0; i < list.length; i++) {
+      id = list[i];
+      st.seatHeld[sid][id] = true;
+      st.seatHeld[sid][id + "_src"] = "随身";
+    }
+  }
+
+  function seatOf(st, sid) {
+    var i; for (i = 0; i < st.seats.length; i++) { if (st.seats[i].id === sid) { return st.seats[i]; } } return null;
+  }
+  function budOf(st, sid) {
+    if (!st.seatBud[sid]) { st.seatBud[sid] = { ap: AP, done: {} }; }
+    return st.seatBud[sid];
+  }
+
+  /* ---------------- 投影（每人只看到自己该看的） ---------------- */
+  function view(st, sid) {
+    var held = st.seatHeld[sid] || {}, bud = budOf(st, sid);
+    var known = {}, k;
+    for (k in st.known) { if (Object.prototype.hasOwnProperty.call(st.known, k)) { known[k] = true; } }
+    for (k in held) {
+      if (k.indexOf("_") < 0) { known[k] = true; }
+    }
+    var seat = seatOf(st, sid);
+    var out = {
+      version: st.version, sessionId: st.sessionId, net: true, sid: sid,
+      players: st.players, diff: st.diff,
+      phase: st.phase, round: st.round,
+      myRole: seat ? seat.role : "lin",
+      seats: st.seats,
+      ap: bud.ap, apMax: AP,
+      pos: st.pos,
+      known: known, held: held, done: bud.done,
+      wall: st.seatWall[sid] || {}, wallLog: st.wallLog || {},
+      iq: st.seatIq[sid] || {},
+      accused: st.seatAccused[sid] || "", stance: st.seatStance[sid] || "",
+      flags: st.flags, extra: st.extra,
+      traded: st.traded, pierBlocked: st.pierBlocked, submitted: st.submitted,
+      answeredDrug: !!st.seatDrug[sid], netLive: true,
+      botSays: st.botSays || {},
+      log: (st.log || []).slice(-70),
+      started: st.started, endedAt: st.endedAt || ""
+    };
+    if (st.phase === "ending") {
+      out.result = st.result;
+      out.botActions = st.botActions || [];
+      out.final = { accuse: st.finalAccuse || "", stance: st.finalStance || "" };
+    }
+    return out;
+  }
+
+  /* ---------------- 动作落地（房主侧） ---------------- */
+  function apply(st, sid, act) {
+    var seat = seatOf(st, sid);
+    if (!seat || seat.bot) { return { ok: false, why: "no-seat" }; }
+    if (!act || !act.t) { return { ok: false, why: "bad-act" }; }
+    var bud = budOf(st, sid), i;
+
+    if (act.t === "move") {
+      var why = root.WG.areaLocked(st, act.i);
+      if (why) { return { ok: false, why: why, toast: lockText(why) }; }
+      st.pos = act.i;
+      root.WG.logEv(st, sid, "move", act.i, "");
+      return { ok: true };
+    }
+
+    if (act.t === "search") {
+      var res = root.WG.searchNode(st, act.i, bud);
+      if (!res.ok) {
+        if (res.why === "no-ap") { return { ok: false, why: "no-ap", toast: "行动点不够了" }; }
+        if (res.why === "need-map") { return { ok: false, why: "need-map", toast: "还差点什么：得先找到那张地图" }; }
+        return { ok: false, why: res.why };
+      }
+      var got = [];
+      for (i = 0; i < (res.got || []).length; i++) {
+        var cid = res.got[i];
+        if (!st.seatHeld[sid][cid]) {
+          st.seatHeld[sid][cid] = true;
+          st.seatHeld[sid][cid + "_src"] = act.i;
+          got.push(cid);
+        }
+      }
+      root.WG.logEv(st, sid, "search", act.i, got.join("+"));
+      return { ok: true, got: got, node: res.node };
+    }
+
+    if (act.t === "wall") {
+      var key = "m" + st.round;
+      if (st.seatWall[sid][key]) { return { ok: false, why: "already" }; }
+      if (!st.seatHeld[sid][act.i]) { return { ok: false, why: "not-held" }; }
+      st.seatWall[sid][key] = act.i;
+      root.WG.addKnown(st, act.i, "wall:" + sid);
+      st.wallLog[key] = st.wallLog[key] || [];
+      st.wallLog[key].push(act.i);
+      root.WG.logEv(st, sid, "wall", act.i, key);
+      return { ok: true, wall: act.i };
+    }
+
+    if (act.t === "ask") {
+      if (st.seatIq[sid][act.i]) { return { ok: false, why: "already" }; }
+      st.seatIq[sid][act.i] = true;
+      root.WG.logEv(st, sid, "ask", act.i, "yesno");
+      return { ok: true };
+    }
+
+    if (act.t === "accuse") { st.seatAccused[sid] = act.i || ""; root.WG.logEv(st, sid, "accuse", act.i, ""); return { ok: true }; }
+    if (act.t === "stance") { st.seatStance[sid] = act.i || ""; root.WG.logEv(st, sid, "stance", act.i, ""); return { ok: true }; }
+    if (act.t === "drug") { st.seatDrug[sid] = !!act.i; root.WG.logEv(st, sid, "drug", act.i ? "notkill" : "kill", ""); return { ok: true }; }
+
+    if (act.t === "shared") {
+      if (act.k === "pier") { st.pierBlocked = true; root.WG.logEv(st, sid, "pier", "blocked", ""); return { ok: true, toast: "码头已封锁" }; }
+      if (act.k === "ships") {
+        st.submitted.C12 = true; st.submitted.C22 = true;
+        root.WG.addKnown(st, "C12", "submit"); root.WG.addKnown(st, "C22", "submit");
+        root.WG.logEv(st, sid, "submit", "C12+C22", "pier");
+        return { ok: true, toast: "C12 与 C22 已提交，视同封锁码头" };
+      }
+      if (act.k === "trade") {
+        st.traded = true; st.tradeWith = "沉默";
+        root.WG.logEv(st, sid, "trade", "shen", "accept");
+        return { ok: true };
+      }
+      if (act.k === "give") {
+        if (!st.seatHeld[sid][act.i]) { return { ok: false, why: "not-held" }; }
+        st.seatHeld[sid][act.i + "_given"] = true;
+        root.WG.logEv(st, sid, "give", act.i, "hall");
+        return { ok: true };
+      }
+    }
+    return { ok: false, why: "unknown-act" };
+  }
+
+  function lockText(why) {
+    if (why.indexOf("round:") === 0) { return "第 " + why.slice(6) + " 轮才开放"; }
+    if (why === "cellarKey") { return "铁门锁着：需要餐车夹层里的钥匙"; }
+    if (why === "attic") { return "封条未开：只能从阁楼天窗下来"; }
+    return "进不去";
+  }
+
+  /* ---------------- 终局聚合 ----------------
+     指认与立场按真人票数取多数（弃权不计），平票时房主一票决定。
+     团队已知、质询、终局问答取并集——这是一支队伍的成绩。 */
+  function aggregate(st) {
+    var known = {}, k, iq = {}, drug = false, i, s, sid;
+    for (k in st.known) { if (Object.prototype.hasOwnProperty.call(st.known, k)) { known[k] = true; } }
+    for (sid in st.seatHeld) {
+      if (!Object.prototype.hasOwnProperty.call(st.seatHeld, sid)) { continue; }
+      for (k in st.seatHeld[sid]) { if (k.indexOf("_") < 0) { known[k] = true; } }
+    }
+    for (sid in st.seatIq) {
+      if (!Object.prototype.hasOwnProperty.call(st.seatIq, sid)) { continue; }
+      for (k in st.seatIq[sid]) { if (st.seatIq[sid][k]) { iq[k] = true; } }
+    }
+    for (sid in st.seatDrug) {
+      if (Object.prototype.hasOwnProperty.call(st.seatDrug, sid) && st.seatDrug[sid]) { drug = true; }
+    }
+    var acc = tally(st.seatAccused), sta = tally(st.seatStance);
+    /* 房主自己的那一票：房主席位通常就是 p0，但也用 sid 兜一层 */
+    var hostSid = (st.seats && st.seats[0] && !st.seats[0].bot) ? st.seats[0].id : "p0";
+    st.finalAccuse = pick(acc, st.seatAccused ? st.seatAccused[hostSid] : "");
+    st.finalStance = pick(sta, st.seatStance ? st.seatStance[hostSid] : "");
+    return {
+      known: known, diff: st.diff, players: st.players,
+      accused: st.finalAccuse || "", stance: st.finalStance || "",
+      submitted: st.submitted, traded: st.traded,
+      pierBlocked: st.pierBlocked, iq: iq, answeredDrug: drug
+    };
+  }
+  function tally(map) {
+    var out = {}, k, v;
+    for (k in map) {
+      if (!Object.prototype.hasOwnProperty.call(map, k)) { continue; }
+      v = map[k];
+      if (!v) { continue; }
+      out[v] = (out[v] || 0) + 1;
+    }
+    return out;
+  }
+  /* 平票规则：房主自己那一票优先；房主弃权则取字典序靠前者（结果可复现，不靠随机）。
+     hostVote 必须由调用方显式传入——之前这里连着给局部变量赋 null，
+     导致"房主一票决定权"是死代码，实际总是落到字典序。 */
+  function pick(counts, hostVote) {
+    var k, best = "", bn = 0, tie = false, ks = [];
+    for (k in counts) {
+      if (!Object.prototype.hasOwnProperty.call(counts, k)) { continue; }
+      ks.push(k);
+      if (counts[k] > bn) { bn = counts[k]; best = k; tie = false; }
+      else if (counts[k] === bn && bn > 0) { tie = true; }
+    }
+    if (bn === 0) { return ""; }
+    if (!tie) { return best; }
+    if (hostVote && counts[hostVote] === bn) { return hostVote; }
+    ks.sort();
+    for (k = 0; k < ks.length; k++) {
+      if (counts[ks[k]] === bn) { return ks[k]; }
+    }
+    return best;
+  }
+
+  /* ---------------- 房主：阶段推进 ---------------- */
+  function nextPhase() {
+    var p = phaseList(), i, cur = 0;
+    for (i = 0; i < p.length; i++) { if (p[i].k === A.phase) { cur = i; } }
+    if (cur >= p.length - 1) { return; }
+    var nx = p[cur + 1];
+    A.phase = nx.k;
+    if (nx.round && nx.round !== A.round) {
+      A.round = nx.round;
+      var sid2;
+      for (sid2 in A.seatBud) {
+        if (Object.prototype.hasOwnProperty.call(A.seatBud, sid2)) { A.seatBud[sid2].ap = AP; }
+      }
+    }
+    if (root.WG.areaLocked) { /* noop，门禁按 A.round 实时算 */ }
+    if (nx.v === "meet") { meetEntrance(nx.round); }
+    if (nx.k !== "ending") { root.WG.logEv(A, "system", "phase", nx.k, ""); }
+    if (nx.v === "explore") { queueBotsFor(nx.round); }
+    leftMs = metaOf(nx.k).sec;
+    return nx;
+  }
+
+  function meetEntrance(round) {
+    var P = root.WG.PUSHES || [], i, cur = null;
+    for (i = 0; i < P.length; i++) { if (P[i].p === round) { cur = P[i]; } }
+    if (cur) {
+      root.WG.logEv(A, "system", "push", "m" + round, cur.x);
+      if (cur.c) { root.WG.addKnown(A, cur.c, "push"); }
+    }
+    /* AI 席位各上墙一条（团队才拿得到） */
+    if (root.WG.bots) { root.WG.bots.roundWall(A, round); }
+    /* AI 陈述只生成一次 */
+    A.botSays = A.botSays || {};
+    var key = "m" + round;
+    if (!A.botSays[key]) {
+      var out = {}, j, s, refs;
+      for (j = 0; j < A.seats.length; j++) {
+        s = A.seats[j];
+        if (!s.bot) { continue; }
+        refs = [];
+        out[s.id] = root.WG.bots.statement(A, s.id, round, refs);
+        for (i = 0; i < refs.length; i++) {
+          if (refs[i] && !A.known[refs[i]]) { root.WG.addKnown(A, refs[i], "ai_say:" + s.id); }
+        }
+      }
+      A.botSays[key] = out;
+    }
+  }
+
+  function queueBotsFor(round) {
+    if (!root.WG.bots) { return; }
+    A.botQ = [];
+    root.WG.bots.queueRound(A, round);
+    pumpBots();
+  }
+  function pumpBots() {
+    if (!A || !A.botQ || !A.botQ.length) { return; }
+    if (botTimer) { return; }
+    var d = A.botQ[0] && A.botQ[0].delay ? A.botQ[0].delay : 1200;
+    botTimer = setTimeout(function () {
+      botTimer = null;
+      if (!A) { return; }
+      if (A.botQ && A.botQ.length) { root.WG.bots.step(A); }
+      broadcast();
+      pumpBots();
+    }, Math.max(16, d));
+  }
+  function stopBots() { if (botTimer) { clearTimeout(botTimer); botTimer = null; } }
+
+  /* ---------------- 房主：计时 ---------------- */
+  function startClock() {
+    stopClock();
+    hostTimer = setInterval(function () {
+      leftMs -= 1;
+      if (leftMs <= 0) {
+        leftMs = 0;
+        stopClock();
+        nextPhase();
+        broadcast();
+        startClock();
+        return;
+      }
+      broadcastLight();
+    }, 1000);
+  }
+  function stopClock() { if (hostTimer) { clearInterval(hostTimer); hostTimer = null; } }
+
+  /* ---------------- 广播 ---------------- */
+  function broadcast() {
+    if (mode !== "host" || !A) { return; }
+    var links = root.WGNet.links(), i, link, sid;
+    for (i = 0; i < links.length; i++) {
+      link = links[i];
+      if (!link.ok || !link.sid) { continue; }
+      sid = link.sid;
+      root.WGNet.sendOne(link, { t: "state", left: leftMs, s: view(A, sid), names: onlineNames() });
+    }
+    syncSelf();
+  }
+  function broadcastLight() {
+    if (mode !== "host" || !A) { return; }
+    var links = root.WGNet.links(), i, link;
+    for (i = 0; i < links.length; i++) {
+      link = links[i];
+      if (!link.ok || !link.sid) { continue; }
+      root.WGNet.sendOne(link, { t: "tick", left: leftMs });
+    }
+    var u = H();
+    if (u) { u.setClock(leftMs); }
+  }
+  function onlineNames() {
+    var a = [], i, s;
+    if (!A) { return a; }
+    for (i = 0; i < A.seats.length; i++) {
+      s = A.seats[i];
+      if (!s.bot) { a.push(s.name); }
+    }
+    return a;
+  }
+  function syncSelf() {
+    var u = H();
+    if (u && A) { u.setS(view(A, me)); }
+  }
+
+  /* ---------------- 房主：本机动作 ---------------- */
+  function hostAct(act) {
+    var r = apply(A, me, act);
+    if (!r.ok) {
+      if (r.toast) { say(r.toast); }
+      return r;
+    }
+    if (r.got && r.got.length) {
+      var msg = [], i;
+      for (i = 0; i < r.got.length; i++) { msg.push(r.got[i]); }
+      if (msg.length) { say("得到 " + msg.join("、")); }
+    }
+    if (r.toast) { say(r.toast); }
+    if (r.node) { nodeSheet(r); }
+    broadcast();
+    rerender();
+    return r;
+  }
+
+  /* ---------------- 客户端收到状态 ---------------- */
+  function onState(msg) {
+    if (mode !== "client") { return; }
+    if (typeof msg.left === "number") { leftMs = msg.left; }
+    var u = H();
+    if (u) {
+      u.setS(msg.s);
+      u.setClock(msg.left);
+      var v = msg.s.phase === "ending" ? "ending"
+        : (metaOf(msg.s.phase) ? metaOf(msg.s.phase).v : "explore");
+      if (u.getView() !== v) { u.setView(v); }
+      u.render();
+    }
+  }
+
+  /* ---------------- 客户端发动作 ---------------- */
+  function clientAct(act) {
+    root.WGNet.send({ t: "act", a: act });
+    lastMsg = "已发送";
+  }
+
+  /* 视图层把所有游戏动作交给这里；返回 true 表示已接管 */
+  /* 搜证后把节点正文推给发起人。单机里正文是本地 showSheet 弹出来的，
+     联机里如果只回 "得到 C10"，玩家就永远读不到这段现场描述——
+     信息量被砍掉，等于把线索废了一半。 */
+  function nodeSheet(r) {
+    var u = H();
+    if (!u || !u.showNode) { return; }
+    u.showNode(r.node, r.got || []);
+  }
+
+  function intercept(a, id) {
+    if (mode === "solo") { return false; }
+    /* 联机态下这些动作会掉回本地单机逻辑（改界面的 S、写单机存档），
+       结果是一边联机一边把存档写坏。统一挡掉，回标题/重开必须先退出房间。 */
+    if (a === "home") { leave(); return true; }
+    if (a === "newgame" || a === "resume" || a === "again" || a === "export" ||
+        a === "start" || a === "tut" || a === "tutgo" || a === "tutn" || a === "tutans") {
+      say("联机中：先退出房间再操作");
+      return true;
+    }
+    var act = null;
+    if (a === "node") { act = { t: "search", i: id }; }
+    else if (a === "go2") { act = { t: "move", i: id }; }
+    else if (a === "wall") { act = { t: "wall", i: id }; }
+    else if (a === "ask") { act = { t: "ask", i: id }; }
+    else if (a === "accuse") { act = { t: "accuse", i: id }; }
+    else if (a === "stance") { act = { t: "stance", i: id }; }
+    else if (a === "drug") { act = { t: "drug", i: id === "notkill" ? true : false }; }
+    else if (a === "pier" || a === "ships" || a === "trade" || a === "give") {
+      act = { t: "shared", k: a, i: id };
+    }
+    /* 推进与判定：房主必须改权威状态 A 再广播。
+       若返回 false 让 UI 走本地 advance()，改的是投影副本 S，
+       下一个 tick 就会被 broadcast 覆盖回去，表现为"点了没反应"。 */
+    else if (a === "skip" || a === "next" || a === "go") {
+      if (mode === "host") { hostAdvance(); } else { say("等房主推进到下一段"); }
+      return true;
+    }
+    else if (a === "verdict") {
+      if (mode === "host") { hostVerdict(); } else { say("等房主提交判定"); }
+      return true;
+    }
+    else { return false; }
+
+    if (mode === "host") { hostAct(act); } else { clientAct(act); }
+    return true;
+  }
+
+  /* ---------------- 开局 / 判定（房主） ---------------- */
+  function hostStart(opt) {
+    /* 一个人也能开：没有客人时 A 还是 null（A 只在有人 join 时才建）。
+       之前这里直接 return，房主点"进入旅馆"毫无反应。 */
+    if (!A) { A = buildRoom(people(), hostMeta || { name: "房主", role: "lin", diff: "casual", bots: 7 }); }
+    if (!A) { return; }
+    A.phase = "brief";
+    A.round = 0;
+    leftMs = metaOf("brief").sec;
+    broadcast();
+    startClock();
+    var u = H();
+    if (u) { u.setView("brief"); u.setS(view(A, me)); u.render(); }
+  }
+  function hostVerdict() {
+    if (!A) { say("还没开局"); return; }
+    var input = aggregate(A);
+    var res = root.WG.judge(input);
+    A.result = res;
+    A.phase = "ending";
+    A.endedAt = new Date().toISOString();
+    root.WG.logEv(A, "system", "judge", res.ending, res.ok ? "ok" : "fail");
+    stopClock();
+    stopBots();
+    broadcast();
+    var u = H();
+    if (u) { u.setView("ending"); u.setS(view(A, me)); u.render(); }
+  }
+
+  function hostAdvance() {
+    if (!A) { say("还没开局"); return; }
+    nextPhase();
+    broadcast();
+    var u = H();
+    if (u) {
+      var v = metaOf(A.phase) ? metaOf(A.phase).v : "explore";
+      u.setView(v); u.setS(view(A, me)); u.render();
+    }
+  }
+
+  /* ---------------- 大厅 ---------------- */
+  function open() {
+    mode = "solo"; phase = "choose"; invite = ""; answer = ""; errMsg = ""; A = null;
+    hostMeta = null; guestList = []; pendingSeat = null; leftMs = 0; joinName = ""; joinRole = "";
+    var u = H();
+    if (u) { u.setView("net"); u.render(); }
+  }
+
+  function startHost(name, role, diff, bots) {
+    mode = "host"; phase = "waiting"; errMsg = ""; me = "p0";
+    root.WGNet.reset();
+    root.WGNet.on("msg", onHostMsg);
+    root.WGNet.on("status", function () { rerender(); });
+    root.WGNet.on("error", function (m) { errMsg = m; rerender(); });
+    hostMeta = { name: name || "房主", role: role || "lin", diff: diff || "casual", bots: parseInt(bots, 10) || 0 };
+    newInvite();
+    rerender();
+  }
+  var hostMeta = null;
+  var guestList = [];
+
+  function newInvite() {
+    invite = "";
+    root.WGNet.hostCreate(hostMeta.name, function (code) {
+      invite = code;
+      pendingSeat = root.WGNet.links()[root.WGNet.links().length - 1];
+      rerender();
+    });
+  }
+
+  function submitAnswer(code) {
+    if (!code) { errMsg = "先把玩家发回来的回应码粘进来"; rerender(); return; }
+    var ok = root.WGNet.hostAccept(code);
+    if (!ok) { errMsg = "回应码无效"; rerender(); return; }
+    errMsg = "";
+    invite = "";
+    rerender();
+  }
+
+  function onHostMsg(m) {
+    if (m.t === "join") {
+      var link = m._from;
+      /* 一个角色只能一个人拿 */
+      var taken = {}, i;
+      for (i = 0; i < guestList.length; i++) { taken[guestList[i].role] = 1; }
+      taken[hostMeta.role] = 1;
+      var want = m.role;
+      if (!want || taken[want]) {
+        var R = root.WG.ROLES || [];
+        var pickId = "";
+        for (i = 0; i < R.length; i++) { if (!taken[R[i].id]) { pickId = R[i].id; break; } }
+        want = pickId;
+      }
+      if (!want) {
+        root.WGNet.sendOne(link, { t: "reject", why: "房间满了" });
+        return;
+      }
+      if (guestList.length >= 7) {
+        root.WGNet.sendOne(link, { t: "reject", why: "最多 8 人" });
+        return;
+      }
+      var sid = "p" + (guestList.length + 1);
+      link.sid = sid;
+      guestList.push({ sid: sid, name: String(m.name || "玩家").slice(0, 10), role: want });
+      root.WGNet.sendOne(link, { t: "welcome", sid: sid, role: want, names: guestList.length });
+      if (!A) { A = buildRoom(people(), hostMeta); }
+      else { A = rebuild(); }
+      phase = "ready";
+      rerender();
+      return;
+    }
+    if (m.t === "act" && A) {
+      var r = apply(A, m._from.sid, m.a);
+      if (!r.ok && r.toast) { root.WGNet.sendOne(m._from, { t: "toast", m: r.toast }); }
+      if (r.got && r.got.length) {
+        root.WGNet.sendOne(m._from, { t: "toast", m: "得到 " + r.got.join("、") });
+      }
+      if (r.node) {
+        root.WGNet.sendOne(m._from, {
+          t: "node", id: r.node.i, n: r.node.n, a: r.node.a,
+          note: r.node.note || "", t2: r.node.t || "", got: r.got || []
+        });
+      }
+      broadcast();
+      rerender();
+    }
+  }
+
+  function people() {
+    if (!hostMeta) { hostMeta = { name: "房主", role: "lin", diff: "casual", bots: 7 }; }
+    var out = [{ sid: "p0", name: hostMeta.name, role: hostMeta.role }], i;
+    for (i = 0; i < guestList.length; i++) { out.push(guestList[i]); }
+    return out;
+  }
+  function rebuild() {
+    var oldSeats = A.seats, i, j, st = buildRoom(people(), hostMeta);
+    /* 保留已发生的现场：换座位表时只重排席位，不重置进度 */
+    st.phase = A.phase; st.round = A.round; st.pos = A.pos;
+    st.known = A.known; st.flags = A.flags; st.log = A.log;
+    st.seatBud = A.seatBud; st.seatHeld = A.seatHeld; st.seatWall = A.seatWall;
+    st.seatIq = A.seatIq; st.seatAccused = A.seatAccused; st.seatStance = A.seatStance;
+    st.seatDrug = A.seatDrug; st.wallLog = A.wallLog;
+    st.traded = A.traded; st.pierBlocked = A.pierBlocked; st.submitted = A.submitted;
+    for (i = 0; i < st.seats.length; i++) {
+      if (st.seats[i].bot) { continue; }
+      st.seatBud[st.seats[i].id] = st.seatBud[st.seats[i].id] || { ap: AP, done: {} };
+      st.seatHeld[st.seats[i].id] = st.seatHeld[st.seats[i].id] || {};
+      st.seatWall[st.seats[i].id] = st.seatWall[st.seats[i].id] || {};
+      st.seatIq[st.seats[i].id] = st.seatIq[st.seats[i].id] || {};
+      if (st.seatAccused[st.seats[i].id] === undefined) { st.seatAccused[st.seats[i].id] = ""; }
+      if (st.seatStance[st.seats[i].id] === undefined) { st.seatStance[st.seats[i].id] = ""; }
+      if (st.seatDrug[st.seats[i].id] === undefined) { st.seatDrug[st.seats[i].id] = false; }
+      grantCarry(st, st.seats[i].id, st.seats[i].role);
+    }
+    return st;
+  }
+
+  function startGuest() {
+    mode = "client"; phase = "paste"; errMsg = ""; answer = "";
+    root.WGNet.reset();
+    root.WGNet.on("msg", onGuestMsg);
+    root.WGNet.on("open", function () {
+      root.WGNet.send({ t: "join", name: joinName || "玩家", role: joinRole || "" });
+    });
+    root.WGNet.on("status", function () { rerender(); });
+    root.WGNet.on("error", function (m) { errMsg = m; rerender(); });
+    var u = H();
+    if (u) { u.setView("net"); u.render(); }
+  }
+
+  function submitInvite(code) {
+    if (!code) { errMsg = "先粘贴房主给的邀请码"; rerender(); return; }
+    errMsg = "";
+    root.WGNet.guestJoin(code, joinName || "玩家", function (resp, err) {
+      if (err) { errMsg = err; rerender(); return; }
+      answer = resp;
+      phase = "answering";
+      rerender();
+    });
+  }
+
+  function onGuestMsg(m) {
+    if (m.t === "welcome") {
+      me = m.sid;
+      phase = "joined";
+      rerender();
+      return;
+    }
+    if (m.t === "reject") { errMsg = m.why || "被拒绝"; phase = "paste"; rerender(); return; }
+    if (m.t === "state") { phase = "playing"; onState(m); return; }
+    if (m.t === "tick") {
+      var u = H();
+      if (u) { u.setClock(m.left); }
+      return;
+    }
+    if (m.t === "toast") { say(m.m); return; }
+    if (m.t === "node") {
+      var uu = H();
+      if (uu && uu.showNode) { uu.showNode({ i: m.id, n: m.n, a: m.a, note: m.note, t: m.t2 }, m.got || []); }
+      return;
+    }
+  }
+
+  function leave() {
+    stopBots(); stopClock();
+    root.WGNet.reset();
+    mode = "solo"; phase = "idle"; A = null; guestList = []; me = "p0"; invite = ""; answer = "";
+    var u = H();
+    if (u) { u.setView("title"); u.setS(null); u.render(); }
+  }
+
+  /* ---------------- 大厅界面 ---------------- */
+  function box(title, inner) {
+    return '<div class="card"><div class="hd"><h1>' + esc(title) + "</h1></div>" + inner + "</div>";
+  }
+  function codeArea(id, val, rows) {
+    return '<textarea id="' + id + '" rows="' + (rows || 4) + '" class="netcode" readonly ' +
+      'onclick="this.select()">' + esc(val) + "</textarea>";
+  }
+
+  function viewLobby() {
+    var h = "";
+    if (mode === "solo" && phase === "choose") {
+      h += box("局域网联机", '<p class="sub">不需要服务器，也不需要外网。房主开一个房间，' +
+        "把邀请码发给同一局域网里的其他手机，对方回一个回应码，就接上了。</p>" +
+        '<p class="hint">代价是两台设备之间要手工传两次码。换的是"断网也能开团"。</p>' +
+        '<div class="fl">你的名字（其他玩家看到这个）</div>' +
+        '<input id="hostname" class="sel" value="房主" maxlength="10">' +
+        '<div class="fl">你扮演的角色</div>' +
+        '<select id="hostrole" class="sel">' + roleOptions("lin") + "</select>" +
+        '<div class="row" style="margin-top:10px">' +
+        '<button class="btn pri" data-a="nethostgo">开房间</button>' +
+        '<button class="btn" data-a="netjoin">我是玩家，加入</button></div>' +
+        '<div class="row"><button class="btn gh" data-a="home">返回标题</button></div>');
+      if (errMsg) { h += box("出错了", '<p class="sub bad">' + esc(errMsg) + "</p>"); }
+      return h;
+    }
+
+    if (mode === "host") {
+      h += box("房间 · 房主", '<p class="sub">已连接 ' + guestList.length + " 位玩家（上限 7）。" +
+        "全部连上后点下面的按钮开局；不点也能开，空位由 AI 补。</p>" +
+        '<div class="row">' + seatChips() + "</div>");
+      if (phase === "waiting" && invite) {
+        h += box("第 " + (guestList.length + 1) + " 位玩家的邀请码",
+          '<p class="sub">把下面这段发给对方（微信、AirDrop 都行）。' +
+          "对方粘进他的页面，会得到一段回应码，再发回来。</p>" + codeArea("invcode", invite, 4) +
+          '<div class="row"><button class="btn gh" data-a="netcopy" data-i="invcode">全选</button>' +
+          '<button class="btn gh" data-a="netnew">重新生成</button></div>');
+        h += box("粘回回应码",
+          '<p class="sub">对方把回应码发回来后，粘到下面并确认。一次接一个人。</p>' +
+          '<textarea id="anscode" rows="4" class="netcode" placeholder="粘贴回应码…"></textarea>' +
+          '<div class="row"><button class="btn pri" data-a="netanswer">确认连接</button></div>');
+      }
+      if (phase === "waiting" || phase === "ready" || phase === "playing") {
+        h += box("开局", '<p class="sub">当前 ' + (guestList.length + 1) + " 人真人，" +
+          "其余由 AI 补到 8 人。难度与 AI 档位在标题页设置里已经定好。</p>" +
+          '<div class="row"><button class="btn pri" data-a="netstart">进入旅馆</button>' +
+          '<button class="btn gh" data-a="netnew">再加一个人</button></div>');
+      }
+      h += box("", '<div class="row"><button class="btn gh" data-a="netleave">解散房间</button></div>');
+      if (errMsg) { h += box("提示", '<p class="sub bad">' + esc(errMsg) + "</p>"); }
+      return h;
+    }
+
+    if (mode === "client") {
+      if (phase === "paste") {
+        h += box("加入房间", '<p class="sub">把房主发来的邀请码粘到下面。</p>' +
+          '<textarea id="joincode" rows="4" class="netcode" placeholder="粘贴邀请码…"></textarea>' +
+          '<div class="row"><button class="btn pri" data-a="netgo">生成回应码</button>' +
+          '<button class="btn gh" data-a="netleave">取消</button></div>');
+        h += box("你的名字与角色", '<p class="sub">房主看到的就是这个名字。角色只在还有空位时生效。</p>' +
+          '<input id="joinname" class="sel" value="' + esc(joinName || "玩家") + '" maxlength="10">' +
+          '<select id="joinrole" class="sel">' + roleOptions(joinRole) + "</select>");
+        if (errMsg) { h += box("提示", '<p class="sub bad">' + esc(errMsg) + "</p>"); }
+        return h;
+      }
+      if (phase === "answering") {
+        h += box("把回应码发回给房主",
+          '<p class="sub">复制下面这段，发回给房主，等他粘进去。连接成功后这里会自动进去。</p>' +
+          codeArea("ansout", answer, 5) +
+          '<div class="row"><button class="btn gh" data-a="netcopy" data-i="ansout">全选</button></div>' +
+          '<p class="hint">两台设备就在同一局域网里，通常 1 秒内连上。</p>');
+        if (errMsg) { h += box("提示", '<p class="sub bad">' + esc(errMsg) + "</p>"); }
+        return h;
+      }
+      if (phase === "joined") {
+        h += box("已连上", '<p class="sub">你是 ' + esc(me) + " 号位。等房主开局。</p>" +
+          '<div class="row"><button class="btn gh" data-a="netleave">退出</button></div>');
+        return h;
+      }
+    }
+    return h || box("局域网联机", '<p class="sub">…</p>');
+  }
+
+  function seatChips() {
+    var h = "", i;
+    if (!hostMeta) { return h; }
+    h += '<span class="seat me">' + esc(hostMeta.name) + " · 房主</span>";
+    for (i = 0; i < guestList.length; i++) {
+      h += '<span class="seat">' + esc(guestList[i].name) + "</span>";
+    }
+    return h;
+  }
+  function roleOptions(sel) {
+    var R = root.WG.ROLES || [], h = "", i;
+    for (i = 0; i < R.length; i++) {
+      h += '<option value="' + R[i].id + '"' + (R[i].id === sel ? " selected" : "") + ">" +
+        esc(R[i].name + " · " + R[i].job) + "</option>";
+    }
+    return h;
+  }
+
+  root.WGNetGame = {
+    mode: function () { return mode; },
+    me: function () { return me; },
+    isNet: function () { return mode !== "solo"; },
+    open: open, leave: leave, viewLobby: viewLobby,
+    startHost: startHost, startGuest: startGuest,
+    submitAnswer: submitAnswer, submitInvite: submitInvite,
+    newInvite: function () { newInvite(); },
+    setJoinName: function (v) { joinName = v; },
+    setJoinRole: function (v) { joinRole = v; },
+    getJoin: function () { return { name: joinName, role: joinRole }; },
+    intercept: intercept,
+    hostStart: hostStart, hostVerdict: hostVerdict,
+    hostAdvance: hostAdvance, showNode: nodeSheet,
+    apply: apply, aggregate: aggregate, buildRoom: buildRoom, view: view,
+    state: function () { return A; },
+    guests: function () { return guestList; },
+    left: function () { return leftMs; }
+  };
+})(window);
 </script>
 </body>
 </html>
