@@ -1,0 +1,8 @@
+{
+  "name": "雾港旅馆",
+  "version": "3.1.0",
+  "build": "2026-12-12",
+  "entry": "index.html",
+  "single_file": true,
+  "notes": "单文件离线网页游戏；无构建工具、无外部依赖、无后端。"
+}
