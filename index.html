@@ -1,0 +1,2586 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="version" content="3.1.0">
+<meta name="format-detection" content="telephone=no">
+<meta name="theme-color" content="#0d1417">
+<meta name="description" content="雾港旅馆 —— 8 人 92 分钟近海旅馆推理局，单页可玩。">
+<title>雾港旅馆</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;background:#0b1113;color:#d9e4e6;
+font-family:-apple-system,BlinkMacSystemFont,'PingFang SC','Hiragino Sans GB','Microsoft YaHei',sans-serif;
+font-size:15px;line-height:1.65;overflow-x:hidden}
+body{min-height:100vh}
+#app{max-width:520px;margin:0 auto;padding:12px 12px 84px;min-height:100vh}
+.card{background:#121b1e;border:1px solid #223238;border-radius:10px;padding:14px;margin:0 0 10px}
+.hd{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+.hd h1{font-size:17px;margin:0;font-weight:600;letter-spacing:.06em}
+.sub{color:#7f959b;font-size:12.5px;line-height:1.6}
+.dim{color:#5f7278}
+.hint{color:#86a3a8;font-size:12px}
+.mono{font-family:ui-monospace,Menlo,Consolas,monospace}
+.btn{display:inline-block;border:1px solid #2c4a52;background:#16262b;color:#cfe3e6;
+border-radius:8px;padding:9px 14px;font-size:14px;margin:4px 6px 4px 0;cursor:pointer;
+font-family:inherit;line-height:1.4}
+.btn:active{background:#1e343a}
+.btn.pri{background:#1d5c66;border-color:#2a7f8c;color:#eaf7f8;font-weight:600}
+.btn.gh{background:transparent}
+.btn[disabled],.btn.dis{opacity:.38}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.area{background:#131d20;border:1px solid #223238;border-radius:9px;padding:10px 12px;margin-bottom:8px}
+.area.lock{opacity:.55;border-style:dashed}
+.area.on{border-color:#3c8b96;background:#152529}
+.an{font-weight:600;font-size:14.5px}
+.node{background:#101a1c;border:1px solid #1e2d33;border-radius:8px;padding:10px 12px;margin-bottom:7px}
+.node .t{font-weight:600;font-size:14px;color:#c8dde0}
+.node .x{font-size:13px;color:#9db3b8;margin-top:4px;white-space:pre-wrap}
+.node.done{opacity:.5}
+.node .tag{font-size:11px;color:#6f878d;border:1px solid #2a3b41;border-radius:4px;padding:0 5px;margin-left:6px}
+.bar{height:5px;background:#1b2a2f;border-radius:3px;overflow:hidden;margin:6px 0}
+.bar>i{display:block;height:100%;background:#3c8b96;transition:width .3s}
+.ap{font-size:12.5px;color:#8fb6ba}
+.seat{display:inline-flex;align-items:center;gap:5px;background:#152225;border:1px solid #24363c;
+border-radius:20px;padding:3px 9px;font-size:12px;margin:0 5px 5px 0}
+.seat.me{border-color:#3c8b96;background:#163035}
+.badge{font-size:10px;background:#2a4a52;color:#9fd0d6;border-radius:3px;padding:0 4px;letter-spacing:.05em}
+.badge.ai{background:#4a3a2a;color:#d6bb9f}
+.log{font-size:12.5px;color:#8ba4a9;background:#0e171a;border-radius:7px;padding:8px 10px;
+max-height:170px;overflow-y:auto}
+.log p{margin:0 0 4px}
+.quote{border-left:2px solid #35636b;padding-left:9px;color:#a9c4c8;font-style:italic;margin:6px 0}
+.mask{position:fixed;inset:0;background:rgba(4,8,9,.86);display:flex;align-items:center;
+justify-content:center;padding:18px;z-index:50}
+.mask .box{background:#121b1e;border:1px solid #2b4148;border-radius:12px;padding:16px;
+max-width:440px;width:100%;max-height:84vh;overflow-y:auto}
+.warnc{border-color:#7a4a3a;background:#1e1614}
+.bad{color:#e2a08c}
+.tabs{position:fixed;left:0;right:0;bottom:0;background:#0e1618;border-top:1px solid #1e2d33;
+display:flex;max-width:520px;margin:0 auto;z-index:20}
+.tabs a{flex:1;text-align:center;padding:10px 2px 12px;font-size:11.5px;color:#6d858b;text-decoration:none}
+.tabs a.on{color:#6fc0cb}
+.tabs a b{display:block;font-size:16px;font-weight:400;line-height:1.2}
+.hero{text-align:center;padding:34px 12px 20px}
+.hero h1{font-size:30px;letter-spacing:.42em;margin:0 0 6px;color:#cfe6e9;font-weight:500;
+padding-left:.42em}
+.hero .en{font-size:11px;letter-spacing:.34em;color:#5f7b81;margin-bottom:22px}
+.hero p{font-size:13.5px;color:#8ea6ab;margin:0 0 4px}
+.clock{font-size:26px;letter-spacing:.14em;color:#b9d4d8;font-weight:300}
+.sel{width:100%;background:#101a1c;color:#cfe3e6;border:1px solid #2a4149;border-radius:8px;
+padding:9px 10px;font-size:14px;font-family:inherit;margin:5px 0 12px;appearance:none}
+.fl{font-size:12.5px;color:#8ba4a9;margin-top:8px}
+#err{position:fixed;left:0;right:0;top:0;background:#3a1a12;color:#f0c8b8;padding:9px 12px;
+font-size:12.5px;z-index:99;display:none;border-bottom:1px solid #6a2e1e}
+noscript p{color:#e0b0a0}
+.end-big{font-size:34px;letter-spacing:.3em;text-align:center;color:#cfe6e9;margin:12px 0 4px;padding-left:.3em}
+.kv{display:flex;justify-content:space-between;font-size:13px;padding:5px 0;border-bottom:1px dotted #23343a}
+.kv:last-child{border-bottom:0}
+.ok{color:#7fc6a0}.no{color:#c98d7c}
+@media (min-width:560px){#app{padding-top:20px}}
+</style>
+</head>
+<body>
+<div id="err"></div>
+<div id="app"><div class="card"><b>雾港旅馆</b><p class="sub mono">正在加载…</p></div></div>
+<noscript><div class="card warnc" style="margin:16px"><b>需要开启 JavaScript</b><p class="sub">本作是纯前端单页游戏，请允许本页运行脚本。</p></div></noscript>
+<script>
+var CSS = [
+"*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}",
+"html,body{margin:0;padding:0;background:#0b1113;color:#d9e4e6;",
+"font-family:-apple-system,BlinkMacSystemFont,'PingFang SC','Hiragino Sans GB','Microsoft YaHei',sans-serif;",
+"font-size:15px;line-height:1.65;overflow-x:hidden}",
+"body{min-height:100vh}",
+"#app{max-width:520px;margin:0 auto;padding:12px 12px 84px;min-height:100vh}",
+".card{background:#121b1e;border:1px solid #223238;border-radius:10px;padding:14px;margin:0 0 10px}",
+".hd{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}",
+".hd h1{font-size:17px;margin:0;font-weight:600;letter-spacing:.06em}",
+".sub{color:#7f959b;font-size:12.5px;line-height:1.6}",
+".dim{color:#5f7278}",
+".hint{color:#86a3a8;font-size:12px}",
+".mono{font-family:ui-monospace,Menlo,Consolas,monospace}",
+".btn{display:inline-block;border:1px solid #2c4a52;background:#16262b;color:#cfe3e6;",
+"border-radius:8px;padding:9px 14px;font-size:14px;margin:4px 6px 4px 0;cursor:pointer;",
+"font-family:inherit;line-height:1.4}",
+".btn:active{background:#1e343a}",
+".btn.pri{background:#1d5c66;border-color:#2a7f8c;color:#eaf7f8;font-weight:600}",
+".btn.gh{background:transparent}",
+".btn[disabled],.btn.dis{opacity:.38}",
+".row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}",
+".area{background:#131d20;border:1px solid #223238;border-radius:9px;padding:10px 12px;margin-bottom:8px}",
+".area.lock{opacity:.55;border-style:dashed}",
+".area.on{border-color:#3c8b96;background:#152529}",
+".an{font-weight:600;font-size:14.5px}",
+".node{background:#101a1c;border:1px solid #1e2d33;border-radius:8px;padding:10px 12px;margin-bottom:7px}",
+".node .t{font-weight:600;font-size:14px;color:#c8dde0}",
+".node .x{font-size:13px;color:#9db3b8;margin-top:4px;white-space:pre-wrap}",
+".node.done{opacity:.5}",
+".node .tag{font-size:11px;color:#6f878d;border:1px solid #2a3b41;border-radius:4px;padding:0 5px;margin-left:6px}",
+".bar{height:5px;background:#1b2a2f;border-radius:3px;overflow:hidden;margin:6px 0}",
+".bar>i{display:block;height:100%;background:#3c8b96;transition:width .3s}",
+".ap{font-size:12.5px;color:#8fb6ba}",
+".seat{display:inline-flex;align-items:center;gap:5px;background:#152225;border:1px solid #24363c;",
+"border-radius:20px;padding:3px 9px;font-size:12px;margin:0 5px 5px 0}",
+".seat.me{border-color:#3c8b96;background:#163035}",
+".badge{font-size:10px;background:#2a4a52;color:#9fd0d6;border-radius:3px;padding:0 4px;letter-spacing:.05em}",
+".badge.ai{background:#4a3a2a;color:#d6bb9f}",
+".log{font-size:12.5px;color:#8ba4a9;background:#0e171a;border-radius:7px;padding:8px 10px;",
+"max-height:170px;overflow-y:auto}",
+".log p{margin:0 0 4px}",
+".quote{border-left:2px solid #35636b;padding-left:9px;color:#a9c4c8;font-style:italic;margin:6px 0}",
+".mask{position:fixed;inset:0;background:rgba(4,8,9,.86);display:flex;align-items:center;",
+"justify-content:center;padding:18px;z-index:50}",
+".mask .box{background:#121b1e;border:1px solid #2b4148;border-radius:12px;padding:16px;",
+"max-width:440px;width:100%;max-height:84vh;overflow-y:auto}",
+".warnc{border-color:#7a4a3a;background:#1e1614}",
+".bad{color:#e2a08c}",
+".tabs{position:fixed;left:0;right:0;bottom:0;background:#0e1618;border-top:1px solid #1e2d33;",
+"display:flex;max-width:520px;margin:0 auto;z-index:20}",
+".tabs a{flex:1;text-align:center;padding:10px 2px 12px;font-size:11.5px;color:#6d858b;text-decoration:none}",
+".tabs a.on{color:#6fc0cb}",
+".tabs a b{display:block;font-size:16px;font-weight:400;line-height:1.2}",
+".hero{text-align:center;padding:34px 12px 20px}",
+".hero h1{font-size:30px;letter-spacing:.42em;margin:0 0 6px;color:#cfe6e9;font-weight:500;",
+"padding-left:.42em}",
+".hero .en{font-size:11px;letter-spacing:.34em;color:#5f7b81;margin-bottom:22px}",
+".hero p{font-size:13.5px;color:#8ea6ab;margin:0 0 4px}",
+".clock{font-size:26px;letter-spacing:.14em;color:#b9d4d8;font-weight:300}",
+".sel{width:100%;background:#101a1c;color:#cfe3e6;border:1px solid #2a4149;border-radius:8px;",
+"padding:9px 10px;font-size:14px;font-family:inherit;margin:5px 0 12px;appearance:none}",
+".fl{font-size:12.5px;color:#8ba4a9;margin-top:8px}",
+"#err{position:fixed;left:0;right:0;top:0;background:#3a1a12;color:#f0c8b8;padding:9px 12px;",
+"font-size:12.5px;z-index:99;display:none;border-bottom:1px solid #6a2e1e}",
+"noscript p{color:#e0b0a0}",
+".end-big{font-size:34px;letter-spacing:.3em;text-align:center;color:#cfe6e9;margin:12px 0 4px;padding-left:.3em}",
+".kv{display:flex;justify-content:space-between;font-size:13px;padding:5px 0;border-bottom:1px dotted #23343a}",
+".kv:last-child{border-bottom:0}",
+".ok{color:#7fc6a0}.no{color:#c98d7c}",
+"@media (min-width:560px){#app{padding-top:20px}}"
+].join("\n");
+
+</script>
+<script>
+var VERSION="3.1.0";
+var AP_PER_ROUND=5;
+var VERSION_DATE="2026-12-12";
+
+var AREAS=[
+{id:"A1",n:"大堂",zone:"A",req:"",gate:"",smell:"潮湿羊毛、蜡",snd:"挂钟不走的寂静，雨打天窗",tmp:"冷，穿堂风",pub:1},
+{id:"A2",n:"前台",zone:"A",req:"",gate:"",smell:"复写纸、旧木头",snd:"传真机偶尔吐纸",tmp:"微凉",pub:1},
+{id:"A3",n:"酒吧",zone:"A",req:"",gate:"",smell:"威士忌、发霉的绒布",snd:"手摇留声机发条走完的咔哒",tmp:"暖，壁炉余温",pub:1},
+{id:"A4",n:"餐厅",zone:"A",req:"",gate:"",smell:"冷掉的黄油",snd:"雨点打在落地窗上",tmp:"冷",pub:1},
+{id:"B1",n:"201",zone:"B",req:"",gate:"",smell:"湿雨衣、烟",snd:"滴水落在木地板",tmp:"冷",pub:1},
+{id:"B2",n:"202",zone:"B",req:"202 · 只能从阁楼天窗下来",gate:"3",smell:"樟脑、封存太久的空气",snd:"窗缝风声像有人在呼气",tmp:"极冷",pub:0},
+{id:"B3",n:"301",zone:"B",req:"301 反锁 · 周雨的钥匙，或破门（B3-01）",gate:"3",smell:"药、旧毛毯",snd:"反锁的门被风吹得轻响",tmp:"温",pub:0},
+{id:"B4",n:"302",zone:"B",req:"",gate:"",smell:"消毒水",snd:"笔记本翻页",tmp:"温",pub:1},
+{id:"C1",n:"厨房",zone:"C",req:"",gate:"",smell:"铁锈、冷油",snd:"后门被风顶开的吱呀",tmp:"冷",pub:1},
+{id:"C2",n:"洗衣房",zone:"C",req:"",gate:"",smell:"漂白水、湿棉",snd:"烘干机余温里的嗡鸣",tmp:"湿热",pub:1},
+{id:"C3",n:"员工宿舍",zone:"C",req:"",gate:"",smell:"汗、廉价烟草",snd:"收音机的电流杂音",tmp:"温",pub:1},
+{id:"C4",n:"储藏室",zone:"C",req:"",gate:"",smell:"纸箱、霉",snd:"保险柜转盘的涩响",tmp:"冷",pub:1},
+{id:"D1",n:"酒窖",zone:"D",req:"酒窖铁门 · 需餐车夹层的钥匙（A4-04）",gate:"1",smell:"橡木、铁锈、血",snd:"酒桶的滴水",tmp:"冷到刺骨",pub:1},
+{id:"D2",n:"锅炉房",zone:"D",req:"",gate:"",smell:"煤、焦糊",snd:"炉膛的低鸣",tmp:"烫",pub:1},
+{id:"D3",n:"地下通道",zone:"D",req:"地下通道 · 储藏室后窗（C4-06）或庭院老井（E1-06）",gate:"2",smell:"海水、淤泥",snd:"脚踝深的水声",tmp:"水温异常地暖",pub:1},
+{id:"D4",n:"阁楼",zone:"D",req:"阁楼 · 需手绘地图（B4-05）或爬梯",gate:"3",smell:"尘、干草、旧棉",snd:"屋顶雨声最响",tmp:"冷",pub:1},
+{id:"E1",n:"庭院",zone:"E",req:"",gate:"",smell:"红土、断掉的伞",snd:"雨打在伞骨上",tmp:"冷",pub:1},
+{id:"E2",n:"码头",zone:"E",req:"",gate:"",smell:"柴油、海藻",snd:"缆绳拍打木桩",tmp:"风大",pub:1},
+{id:"E3",n:"断桥",zone:"E",req:"",gate:"",smell:"新水泥、铁锈",snd:"桥下水流",tmp:"极冷",pub:1},
+{id:"E4",n:"礁石滩",zone:"E",req:"礁石滩 · 00:00 后潮水退去",gate:"2",smell:"海腥、湿发",snd:"浪打在礁石上",tmp:"冷，风割脸",pub:1},
+];
+
+var NODES=[
+{i:"A1-01",ar:"A1",n:"挂钟",a:"黄铜钟面停在 21:47，秒针被灰卡死；擦净玻璃→钟背的上弦孔里塞着一小团纸，写着“21:47 别修”（周德海的字）",t:"一次·1",ap:"1",kind:"once",pct:0,c:[],note:""},
+{i:"A1-02",ar:"A1",n:"留言板",a:"三张留言：一张“给 302 的客人：别开窗”、一张“302 热水坏了”、一张空白；取走会触发全场提示“有人动了留言板”",t:"一次·1",ap:"1",kind:"once",pct:0,c:[],note:""},
+{i:"A1-03",ar:"A1",n:"行李车",a:"车轮沾庭院红土；推开→车底压着一只女式手套，38 码，掌心有酒窖灰",t:"一次·1",ap:"1",kind:"once",pct:0,c:["C10"],note:""},
+{i:"A1-04",ar:"A1",n:"地毯水渍",a:"水渍从门口延伸到楼梯，含盐不含雨；循迹→通向酒窖方向",t:"一次·1",ap:"1",kind:"once",pct:0,c:[],note:""},
+{i:"A1-05",ar:"A1",n:"吊灯开关",a:"开关有新鲜油渍指印；拉闸→再断电 30 秒，全场陷入黑暗，任何人可趁机行动",t:"条件·1",ap:"1",kind:"cond",pct:0,c:[],note:""},
+{i:"A1-06",ar:"A1",n:"旧相框",a:"1998 年疗养院开业合影，周德海身边站着一个脸被划掉的年轻护工；取下（2AP）→背面写“1998.6 阿珍”，她就是林小满的母亲",t:"一次·1",ap:"1",kind:"once",pct:0,c:["C19"],note:"阿珍＝林母"},
+{i:"A2-01",ar:"A2",n:"登记簿",a:"八个名字，第三行被涂改；强光下看（2AP）→纸背压痕是“林小满”；撕下→得到 C02，但留下撕痕",t:"一次·1",ap:"1",kind:"once",pct:0,c:["C02"],note:""},
+{i:"A2-02",ar:"A2",n:"值班表",a:"当晚只有陈默签名；对照（2AP）→同一晚两次签名、字迹不符；翻复写纸（2AP）→C07",t:"一次·1",ap:"1",kind:"once",pct:0,c:["C07"],note:""},
+{i:"A2-03",ar:"A2",n:"钥匙板",a:"清点→少一把酒窖钥匙；追问陈默（1AP）→“可能掉后院了”，他答得太快",t:"一次·1",ap:"1",kind:"once",pct:0,c:[],note:""},
+{i:"A2-04",ar:"A2",n:"抽屉（锁）",a:"撬开→私账一页“沈 5000 钥匙”；失败→发出声响，全场收到“有人在撬前台”",t:"一次·2（70%）",ap:"2",kind:"once",pct:70,c:[],note:""},
+{i:"A2-05",ar:"A2",n:"电话",a:"拿起→线路被剪；看断口（2AP）→剪痕是剪刀造成的，不是刀",t:"一次·1",ap:"1",kind:"once",pct:0,c:[],note:""},
+{i:"A2-06",ar:"A2",n:"传真机",a:"吐出一张未取走的传真：律师函，提到“林小满案·民事追偿”；看抬头（2AP）→收件人韩栋，日期今天",t:"一次·1",ap:"1",kind:"once",pct:0,c:["C08"],note:""},
+{i:"A3-01",ar:"A3",n:"酒瓶",a:"两瓶开了，威士忌瓶口有口红印；比对→沈曼",t:"一次·1",ap:"1",kind:"once",pct:0,c:["C09"],note:""},
+{i:"A3-02",ar:"A3",n:"两只酒杯",a:"两杯都喝过，一杯杯底有白色沉淀；取样→与 C04 一致",t:"一次·1",ap:"1",kind:"once",pct:0,c:["C04"],note:""},
+{i:"A3-03",ar:"A3",n:"留声机",a:"手摇发条式，断电后唱片还在转（发条能撑四分钟）；取下唱片→背面刻“给小满”",t:"一次·1",ap:"1",kind:"once",pct:0,c:[],note:""},
+{i:"A3-04",ar:"A3",n:"点唱机",a:"21:42 有人投币，曲目是《雾港之夜》；查记录→同一首歌三年前也点过",t:"一次·1",ap:"1",kind:"once",pct:0,c:[],note:""},
+{i:"A3-05",ar:"A3",n:"沙发缝",a:"摸索→袖扣刻“韩”；深挖（2AP）→三年前收据，金额被磨掉",t:"一次·1",ap:"1",kind:"once",pct:0,c:["C08"],note:""},
+{i:"A3-06",ar:"A3",n:"冰桶",a:"冰全化了、水已温；对照→有人说 22:40 还在这儿喝，但冰块一小时前就化了",t:"一次·1",ap:"1",kind:"once",pct:0,c:["C09"],note:""},
+{i:"A4-01",ar:"A4",n:"长桌",a:"八副餐具，只有七人用过；第八副的刀叉摆得极整齐，像摆给一个不会来的人",t:"一次·1",ap:"1",kind:"once",pct:0,c:[],note:""},
+{i:"A4-02",ar:"A4",n:"餐巾上的字",a:"“别去酒窖”；辨认笔迹（2AP）→与处方笺一致，顾维",t:"一次·1",ap:"1",kind:"once",pct:0,c:["C03"],note:""},
+{i:"A4-03",ar:"A4",n:"壁炉",a:"灰里有未烧尽的纸角；扒灰（2AP）→“23 点，酒窖，你的病历”残片",t:"一次·1",ap:"1",kind:"once",pct:0,c:["C03"],note:""},
+{i:"A4-04",ar:"A4",n:"餐车",a:"夹层藏着酒窖钥匙，钥柄上挂着一小片红土",t:"一次·1",ap:"1",kind:"once",pct:0,c:[],note:""},
+{i:"A4-05",ar:"A4",n:"窗",a:"正对庭院；玻璃内侧有手印，五指张开，像有人贴着窗往外看",t:"一次·1",ap:"1",kind:"once",pct:0,c:[],note:""},
+{i:"A4-06",ar:"A4",n:"服务铃",a:"铃下压着点菜单“2 人份，送 301”；问厨房→没人送过",t:"一次·1",ap:"1",kind:"once",pct:0,c:[],note:""},
+{i:"B1-01",ar:"B1",n:"行李箱",a:"衣物整齐，全是深色；翻（2AP）→C05 剪报；底层→疗养院员工合影，陈默在列",t:"一次·1",ap:"1",kind:"once",pct:0,c:["C05"],note:""},
+{i:"B1-02",ar:"B1",n:"窗台烟灰",a:"两种烟蒂；比对→一种只有韩栋抽，另一种是他递给别人抽的",t:"一次·1",ap:"1",kind:"once",pct:0,c:[],note:""},
+{i:"B1-03",ar:"B1",n:"床头柜",a:"《雾港旧事》，扉页写“给阿满”；夹页（2AP）→批注“她不是自杀”",t:"一次·1",ap:"1",kind:"once",pct:0,c:["C05"],note:"批注“她不是自杀”"},
+{i:"B1-04",ar:"B1",n:"浴室",a:"毛巾湿，排水口有淡血色；取样（2AP）→头发，染过，沈曼不染发",t:"一次·1",ap:"1",kind:"once",pct:0,c:[],note:""},
+{i:"B1-05",ar:"B1",n:"门锁",a:"外部撬痕；比对（2AP）→与厨房工具吻合——有人想让她看起来被人撬过门",t:"一次·1",ap:"1",kind:"once",pct:0,c:[],note:""},
+{i:"B1-06",ar:"B1",n:"雨衣",a:"还在滴水；摸口袋（2AP）→22:40 的停车票，车停在断桥那头",t:"一次·1",ap:"1",kind:"once",pct:0,c:["C09"],note:""},
+{i:"B2-01",ar:"B2",n:"门牌",a:"“202”反面刻着“小满”两字；给旁人看→全场注意力被拉到这间房",t:"一次·1",ap:"1",kind:"once",pct:0,c:["C17"],note:""},
+{i:"B2-02",ar:"B2",n:"床",a:"床单有长期凹陷，封存三年却没落灰；摸床沿→有近期擦过的水痕",t:"一次·1",ap:"1",kind:"once",pct:0,c:[],note:""},
+{i:"B2-03",ar:"B2",n:"书桌",a:"一叠信纸，抬头“雾港疗养院”；读（2AP）→写了一半的求救信，编号第 37 封",t:"一次·1",ap:"1",kind:"once",pct:0,c:["C16"],note:""},
+{i:"B2-04",ar:"B2",n:"窗",a:"窗锁死，窗框内侧有七道指甲抓痕；插销被拆过又装回去，螺丝是新的",t:"一次·1",ap:"1",kind:"once",pct:0,c:[],note:""},
+{i:"B2-05",ar:"B2",n:"墙面",a:"壁纸下有一块被涂掉的字；刮开（2AP）→“他们锁了门”，落款 2023-08-14，旁边写着“0814”",t:"一次·1",ap:"1",kind:"once",pct:0,c:["C17", "C05"],note:"“0814”是密码，“他们锁了门”是旧案物证"},
+{i:"B2-06",ar:"B2",n:"行李架",a:"空的，压痕很深；量（2AP）→曾放过一只很重的箱子，尺寸与陈默拖走的那只吻合",t:"一次·1",ap:"1",kind:"once",pct:0,c:[],note:""},
+{i:"B3-01",ar:"B3",n:"反锁的门",a:"破门→巨响引来所有人；找钥匙（1AP）→钥匙在周雨手里",t:"条件·2",ap:"2",kind:"cond",pct:0,c:[],note:""},
+{i:"B3-02",ar:"B3",n:"桌上信封",a:"写给“小满”的信，未寄出；读（2AP）→落款被撕掉，信里写“那五个月我每天都在楼下听你敲墙”",t:"一次·1",ap:"1",kind:"once",pct:0,c:["C16"],note:""},
+{i:"B3-03",ar:"B3",n:"衣柜",a:"旧护士服；口袋（2AP）→2023-08-14 排班条，签名“阿珍”，笔迹却与周德海的批注一致",t:"一次·1",ap:"1",kind:"once",pct:0,c:["C07", "C19"],note:"同一张排班条——笔迹伪造是 C07，“死人还在排班”是 C19"},
+{i:"B3-04",ar:"B3",n:"床底",a:"铁盒；打开（2AP）→旧照片：周德海与一个五岁女孩在海边，女孩手里拿着同一款发卡",t:"一次·1",ap:"1",kind:"once",pct:0,c:[],note:""},
+{i:"B3-05",ar:"B3",n:"镜子",a:"镜后藏着录音笔；播放（1AP）→三年前那句“把门锁上”，周德海的声音",t:"一次·1",ap:"1",kind:"once",pct:0,c:[],note:""},
+{i:"B3-06",ar:"B3",n:"门缝房卡",a:"两张房卡，一张 301、一张 302；302 那张有新鲜指纹",t:"一次·1",ap:"1",kind:"once",pct:0,c:[],note:""},
+{i:"B4-01",ar:"B4",n:"房间",a:"几乎空着，一只行李箱一本笔记；笔记写到 22:30 就停了，最后一页画着一栋楼的剖面",t:"一次·1",ap:"1",kind:"once",pct:0,c:["C06"],note:"另作动线印证（动线不另计）"},
+{i:"B4-02",ar:"B4",n:"湿毛巾",a:"搭在椅背像刚用过；闻→消毒水味",t:"一次·1",ap:"1",kind:"once",pct:0,c:[],note:""},
+{i:"B4-03",ar:"B4",n:"行李标签",a:"航班号，抵达日期三天前；对照她的话→她说昨晚才到",t:"一次·1",ap:"1",kind:"once",pct:0,c:[],note:""},
+{i:"B4-04",ar:"B4",n:"窗",a:"窗外台有踩踏痕迹，从外进入；泥是庭院红土",t:"一次·1",ap:"1",kind:"once",pct:0,c:[],note:""},
+{i:"B4-05",ar:"B4",n:"抽屉",a:"空白笔记本；抖（2AP）→手绘地图，标着酒窖暗格与阁楼天窗",t:"一次·1",ap:"1",kind:"once",pct:0,c:[],note:""},
+{i:"B4-06",ar:"B4",n:"床头电话",a:"听筒没挂好；查记录（2AP）→22:49 有一通拨出未接通的电话",t:"一次·1",ap:"1",kind:"once",pct:0,c:[],note:""},
+{i:"C1-01",ar:"C1",n:"后门",a:"没锁，门栓从里面打开；门框有新鲜撬痕，有人从外面拨开过",t:"一次·1",ap:"1",kind:"once",pct:0,c:[],note:""},
+{i:"C1-02",ar:"C1",n:"泥脚印",a:"伸向酒窖，38 码；测量（2AP）→女鞋细跟，鞋底是庭院红土",t:"一次·1",ap:"1",kind:"once",pct:0,c:["C10"],note:""},
+{i:"C1-03",ar:"C1",n:"垃圾桶药瓶",a:"安眠药空瓶，处方签顾维，日期今天，剂量栏被撕掉",t:"一次·1",ap:"1",kind:"once",pct:0,c:["C04"],note:""},
+{i:"C1-04",ar:"C1",n:"冰箱",a:"食物没动；冷藏室（2AP）→密封袋里是三年前的病历复印件",t:"一次·1",ap:"1",kind:"once",pct:0,c:[],note:""},
+{i:"C1-05",ar:"C1",n:"砧板",a:"刀不在刀架；寻找（2AP）→在洗碗池下，无血——有人想让刀看起来像凶器",t:"一次·1",ap:"1",kind:"once",pct:0,c:[],note:""},
+{i:"C1-06",ar:"C1",n:"冰箱贴便条",a:"“今晚别锁后门”，字迹潦草；辨认（2AP）→不是陈默的字，是周德海的",t:"一次·1",ap:"1",kind:"once",pct:0,c:[],note:""},
+{i:"C2-01",ar:"C2",n:"洗衣机",a:"湿的男式衬衫；查口袋（2AP）→今晚 01:30 的船票",t:"一次·1",ap:"1",kind:"once",pct:0,c:["C12"],note:""},
+{i:"C2-02",ar:"C2",n:"烘干机",a:"有余温；清滤网（2AP）→深色西装纤维",t:"一次·1",ap:"1",kind:"once",pct:0,c:[],note:""},
+{i:"C2-03",ar:"C2",n:"工作服",a:"三套员工服少一套，尺码偏小",t:"一次·1",ap:"1",kind:"once",pct:0,c:[],note:""},
+{i:"C2-04",ar:"C2",n:"洗衣单",a:"“血渍，单独处理”；日期→2023-08-14",t:"一次·1",ap:"1",kind:"once",pct:0,c:[],note:""},
+{i:"C2-05",ar:"C2",n:"地漏",a:"血水痕迹；取样（2AP）→与死者血型一致",t:"一次·1",ap:"1",kind:"once",pct:0,c:["C11"],note:""},
+{i:"C2-06",ar:"C2",n:"晾衣绳外套",a:"黑外套没干；摸口袋（2AP）→车钥匙，挂着“罗”字牌",t:"一次·1",ap:"1",kind:"once",pct:0,c:[],note:""},
+{i:"C3-01",ar:"C3",n:"上下铺",a:"陈默的铺位；翻枕头（2AP）→5000 现金与字条“钥匙已给”",t:"一次·1",ap:"1",kind:"once",pct:0,c:[],note:""},
+{i:"C3-02",ar:"C3",n:"储物柜",a:"没锁；翻（2AP）→2023 疗养院工牌，照片是陈默，岗位“配餐”",t:"一次·1",ap:"1",kind:"once",pct:0,c:[],note:""},
+{i:"C3-03",ar:"C3",n:"日记本",a:"记到 22:44 中断；细读（2AP）→“今晚她让我别待在前台”",t:"一次·1",ap:"1",kind:"once",pct:0,c:["C09"],note:""},
+{i:"C3-04",ar:"C3",n:"排班表",a:"看墙上本月排班；找旧的（2AP）→钉孔对不上，被换过",t:"一次·1",ap:"1",kind:"once",pct:0,c:["C07"],note:""},
+{i:"C3-05",ar:"C3",n:"窗",a:"正对后院与码头；窗台有新鲜泥土",t:"一次·1",ap:"1",kind:"once",pct:0,c:[],note:""},
+{i:"C3-06",ar:"C3",n:"收音机",a:"本地台在播“断桥封闭，恢复时间待定”；调时间→22:30 起就在播",t:"一次·1",ap:"1",kind:"once",pct:0,c:[],note:""},
+{i:"C4-01",ar:"C4",n:"货架",a:"旧被褥，其中一床是新的；掀开（2AP）→压着一件湿衣服，男式",t:"一次·1",ap:"1",kind:"once",pct:0,c:[],note:""},
+{i:"C4-02",ar:"C4",n:"纸箱",a:"一箱三年前员工档案；翻（2AP）→2023 值班名单原件，护工“阿珍”在列——可她 2018 年就病故了，死人不会排班",t:"一次·1",ap:"1",kind:"once",pct:0,c:["C19"],note:""},
+{i:"C4-03",ar:"C4",n:"保险柜",a:"密码 0814（见 B2-05）；打开→一叠转让协议，把旅馆抵给债主，附加条款写“拆除重建”",t:"条件·2",ap:"2",kind:"cond",pct:0,c:["C20"],note:""},
+{i:"C4-04",ar:"C4",n:"拖把与水桶",a:"桶里水是红的，没倒，水面浮着一层灰",t:"一次·1",ap:"1",kind:"once",pct:0,c:["C11"],note:""},
+{i:"C4-05",ar:"C4",n:"电闸",a:"总闸；查（2AP）→一根保险丝被拔，断口是新的，不是烧断",t:"一次·1",ap:"1",kind:"once",pct:0,c:[],note:""},
+{i:"C4-06",ar:"C4",n:"后窗",a:"窗下是检修口，通向地下通道，要侧身挤过去",t:"一次·1",ap:"1",kind:"once",pct:0,c:[],note:""},
+{i:"D1-01",ar:"D1",n:"酒架",a:"第三层放着铜船锚，底座有血与头发，锚爪缝里嵌着一小片头皮；细看→刻“雾港 1998”",t:"一次·1",ap:"1",kind:"once",pct:0,c:["C01"],note:""},
+{i:"D1-02",ar:"D1",n:"地面血迹",a:"血泊在门口、尸体在门内，方向不符；测量（2AP）→拖痕 3.2 米，中间有毡垫压痕",t:"一次·1",ap:"1",kind:"once",pct:0,c:["C11"],note:""},
+{i:"D1-03",ar:"D1",n:"断绳",a:"被割断的绳；比对→与码头缆绳同款",t:"一次·1",ap:"1",kind:"once",pct:0,c:["C12"],note:""},
+{i:"D1-04",ar:"D1",n:"旧照片箱",a:"疗养院旧物；翻（2AP）→2023 年值班记录原件",t:"一次·1",ap:"1",kind:"once",pct:0,c:["C07"],note:""},
+{i:"D1-05",ar:"D1",n:"暗格",a:"需 B4-05 地图；打开→现金与一封信；读（1AP）→周德海写给周雨的忏悔信，提到“阁楼上那五个月”",t:"条件·2",ap:"2",kind:"cond",pct:0,c:[],note:""},
+{i:"D1-06",ar:"D1",n:"排水沟",a:"沟里有血水；循迹（2AP）→通向地下通道，有人冲洗过东西",t:"一次·1",ap:"1",kind:"once",pct:0,c:["C11"],note:""},
+{i:"D2-01",ar:"D2",n:"锅炉",a:"还在烧，炉门半开；查炉膛（2AP）→未烧尽的纸片，是顾维的处方副页，剂量栏被撕",t:"一次·1",ap:"1",kind:"once",pct:0,c:["C04"],note:""},
+{i:"D2-02",ar:"D2",n:"煤堆",a:"被动过；扒开（2AP）→铁盒，装着顾维的病历袋，11 次注射记录",t:"一次·1",ap:"1",kind:"once",pct:0,c:[],note:""},
+{i:"D2-03",ar:"D2",n:"铁锹",a:"锹头有新泥；比对→庭院红土",t:"一次·1",ap:"1",kind:"once",pct:0,c:[],note:""},
+{i:"D2-04",ar:"D2",n:"管道",a:"侧耳→能听见酒窖方向；静听（1AP）→22:48 左右一声闷响，之后静了 12 秒",t:"一次·1",ap:"1",kind:"once",pct:0,c:[],note:""},
+{i:"D2-05",ar:"D2",n:"墙上刻字",a:"“对不起”，刻得很旧；辨认（2AP）→周德海的笔迹，刻于三年前",t:"一次·1",ap:"1",kind:"once",pct:0,c:[],note:""},
+{i:"D2-06",ar:"D2",n:"煤铲布条",a:"煤铲挂着深色呢料布条；比对（2AP）→与顾维外套袖口缺口吻合",t:"一次·1",ap:"1",kind:"once",pct:0,c:[],note:""},
+{i:"D3-01",ar:"D3",n:"通道口",a:"积水到脚踝，水是温的；水底细砂被搅动过",t:"一次·1",ap:"1",kind:"once",pct:0,c:[],note:""},
+{i:"D3-02",ar:"D3",n:"墙上刻痕",a:"五道一组，一共三十组（150 天）——有人在这里数过送饭的日子，分法与阁楼墙面正好相反",t:"一次·1",ap:"1",kind:"once",pct:0,c:[],note:""},
+{i:"D3-03",ar:"D3",n:"铁门",a:"单人拉不动；两人同时→打开，通向庭院老井",t:"联动·1+1",ap:"1+1",kind:"link",pct:0,c:["C24"],note:""},
+{i:"D3-04",ar:"D3",n:"遗落的鞋",a:"女式鞋，38 码，另一只不在；查鞋底（2AP）→红土与酒窖灰",t:"一次·1",ap:"1",kind:"once",pct:0,c:["C10"],note:""},
+{i:"D3-05",ar:"D3",n:"手电筒",a:"还亮着，电池是新的；看尾部（2AP）→贴着“301”标签",t:"一次·1",ap:"1",kind:"once",pct:0,c:[],note:""},
+{i:"D3-06",ar:"D3",n:"尽头的梯子",a:"通到庭院老井与码头；爬上去（2AP）→留下清晰脚印",t:"一次·1",ap:"1",kind:"once",pct:0,c:[],note:""},
+{i:"D4-01",ar:"D4",n:"旧床",a:"铺得整齐，枕头下有根长头发，发梢是黑的；床脚铁环磨得发亮",t:"一次·1",ap:"1",kind:"once",pct:0,c:[],note:""},
+{i:"D4-02",ar:"D4",n:"相册",a:"疗养院合影，每张都有一个护工被剪掉；翻（2AP）→剪口新旧不一，最后一张是 2023 年剪的",t:"一次·1",ap:"1",kind:"once",pct:0,c:["C16", "C05"],note:"剪口停在 2023 年，同时是旧案物证"},
+{i:"D4-03",ar:"D4",n:"木箱",a:"林小满遗物；翻（2AP）→日记第二册，写着“他们说要放我走”",t:"一次·1",ap:"1",kind:"once",pct:0,c:["C16"],note:""},
+{i:"D4-04",ar:"D4",n:"天窗",a:"推开→能爬到屋顶看清整栋楼动线；看（2AP）→雨里谁走过一目了然",t:"一次·1",ap:"1",kind:"once",pct:0,c:[],note:""},
+{i:"D4-05",ar:"D4",n:"身高线",a:"墙上一百五十道划痕，每三十道一组，最高一道刻到 165cm，日期停在 2023-08",t:"一次·1",ap:"1",kind:"once",pct:0,c:["C16"],note:"150 道划痕直接数出拘禁天数"},
+{i:"D4-06",ar:"D4",n:"通风管",a:"贴上耳朵→能听到 301、302，也能听到酒窖；静听（2AP）→录到一段对话，需与 C13 对照",t:"一次·1",ap:"1",kind:"once",pct:0,c:["C23"],note:""},
+{i:"E1-01",ar:"E1",n:"石凳",a:"水渍与烟灰；比对→韩栋的烟，另一种是他递给别人抽的",t:"一次·1",ap:"1",kind:"once",pct:0,c:[],note:""},
+{i:"E1-02",ar:"E1",n:"花坛",a:"土被翻过；挖（2AP）→女式鞋，38 码，鞋跟有血",t:"一次·1",ap:"1",kind:"once",pct:0,c:["C10"],note:""},
+{i:"E1-03",ar:"E1",n:"脚印",a:"两人脚印，一深一浅；测量（2AP）→深的是负重者，步幅短",t:"一次·1",ap:"1",kind:"once",pct:0,c:["C11"],note:"步幅另作 C10 的定位印证，不计 C10 入口"},
+{i:"E1-04",ar:"E1",n:"断掉的伞",a:"伞骨折断，伞面有血点，血迹朝内——伞是挡过什么的",t:"一次·1",ap:"1",kind:"once",pct:0,c:[],note:""},
+{i:"E1-05",ar:"E1",n:"监控摄像头",a:"镜头被喷漆；拆底座（2AP）→存储卡还在，可读 22:45–23:00 的出入口影像；老式设备，仅画面、无声音",t:"一次·1",ap:"1",kind:"once",pct:0,c:[],note:""},
+{i:"E1-06",ar:"E1",n:"老井",a:"井盖被动过；掀开（2AP）→下面不是井，是通道入口，井绳上挂着水",t:"一次·1",ap:"1",kind:"once",pct:0,c:["C24"],note:""},
+{i:"E2-01",ar:"E2",n:"小船",a:"清点→少一条；看缆绳→断口与 D1-03 吻合",t:"一次·1",ap:"1",kind:"once",pct:0,c:["C12"],note:""},
+{i:"E2-02",ar:"E2",n:"缆绳",a:"新接的绳结；解（2AP）→水手结，韩栋当过船员",t:"一次·1",ap:"1",kind:"once",pct:0,c:[],note:""},
+{i:"E2-03",ar:"E2",n:"水边脚印",a:"脚印到水边消失；细看（2AP）→拖痕，像拖过箱子，箱子后来被抬走",t:"一次·1",ap:"1",kind:"once",pct:0,c:["C12"],note:""},
+{i:"E2-04",ar:"E2",n:"油桶",a:"空桶，新油渍，桶盖没盖，急着加完就走",t:"一次·1",ap:"1",kind:"once",pct:0,c:["C12"],note:""},
+{i:"E2-05",ar:"E2",n:"木箱",a:"被当凳子坐过，箱面一圈湿痕；掀开（2AP）→一箱行李，标签“沈曼”，衣物是干的",t:"一次·1",ap:"1",kind:"once",pct:0,c:[],note:""},
+{i:"E2-06",ar:"E2",n:"系船柱",a:"新绳旧绳混用；辨认（2AP）→一截是窗帘绳，来自 201 房",t:"一次·1",ap:"1",kind:"once",pct:0,c:[],note:""},
+{i:"E3-01",ar:"E3",n:"断口",a:"钢筋外露，混凝土有三层：老桥、三年前补的、今年新抹的；断在新旧交界处",t:"一次·1",ap:"1",kind:"once",pct:0,c:["C21"],note:""},
+{i:"E3-02",ar:"E3",n:"警示牌",a:"被移过位置，原本在路中间，现在立在草丛",t:"一次·1",ap:"1",kind:"once",pct:0,c:[],note:""},
+{i:"E3-03",ar:"E3",n:"车辙",a:"一深一浅，有车在雨里掉头；量（2AP）→轮胎与罗敬川的车一致，车停在桥头",t:"一次·1",ap:"1",kind:"once",pct:0,c:["C21"],note:"车辙；亦旁证罗敬川当晚行踪，不计入 C14"},
+{i:"E3-04",ar:"E3",n:"电话亭",a:"镇上唯一信号点；查记录（2AP）→22:40 一通打给律师的电话，通话 4 分钟，证明他当晚在桥头",t:"一次·1",ap:"1",kind:"once",pct:0,c:[],note:""},
+{i:"E3-05",ar:"E3",n:"桥下",a:"俯瞰→能看到礁石滩与一条搁浅的船，船身倾斜",t:"一次·1",ap:"1",kind:"once",pct:0,c:["C22"],note:""},
+{i:"E3-06",ar:"E3",n:"路障",a:"被人为搬开过，压痕是新的，脚印通向旅馆",t:"一次·1",ap:"1",kind:"once",pct:0,c:["C21"],note:"亦提供路障被搬开的时间锚点"},
+{i:"E4-01",ar:"E4",n:"礁石",a:"三年前坠崖落点，石面有撞击白痕；查石缝（2AP）→卡着一枚发卡",t:"一次·1",ap:"1",kind:"once",pct:0,c:["C18"],note:""},
+{i:"E4-02",ar:"E4",n:"石缝",a:"2023 年款发卡，内侧刻“满”；卡在离水面 1.2 米处——她是撞在石上，不是落水",t:"一次·1",ap:"1",kind:"once",pct:0,c:["C18"],note:""},
+{i:"E4-03",ar:"E4",n:"搁浅的船",a:"正是码头少的那条，船底卡在礁石间；查船（2AP）→船舱有现金箱，箱盖开着",t:"一次·1",ap:"1",kind:"once",pct:0,c:["C22"],note:""},
+{i:"E4-04",ar:"E4",n:"潮水线",a:"拖拽痕迹通向断桥；痕迹在潮水线以上，拖的时候还没涨潮",t:"一次·1",ap:"1",kind:"once",pct:0,c:["C21"],note:""},
+{i:"E4-05",ar:"E4",n:"塑料袋",a:"湿透的男式衬衫，口袋里有张被泡烂的名片",t:"一次·1",ap:"1",kind:"once",pct:0,c:[],note:""},
+{i:"E4-06",ar:"E4",n:"岩壁刻字",a:"“小满 2023.8.14”；拓印（2AP）→刻痕很深，是坠崖前一周刻的，她提前来踩过点",t:"一次·1",ap:"1",kind:"once",pct:0,c:["C18"],note:""},
+];
+
+var CLUES=[
+{id:"C01",n:"铜船锚（血、头发、头皮）",type:"物证",src:"D1-01、会议一强制推送“创口呈锚形”",to:"凶器",note:""},
+{id:"C02",n:"涂改的登记页",type:"物证",src:"A2-01、会议二强制推送“登记页有涂改”",to:"旧案存在",note:""},
+{id:"C03",n:"“23 点，酒窖”纸条",type:"物证",src:"A4-02、A4-03",to:"顾维设局",note:""},
+{id:"C04",n:"安眠药（顾维处方）",type:"物证",src:"C1-03、A3-02、D2-01",to:"下药",note:""},
+{id:"C05",n:"三年前剪报",type:"物证",src:"B1-01、B1-03、B2-05、D4-02",to:"旧案",note:""},
+{id:"C06",n:"林小满日记·第一册",type:"私人",src:"林知夏主动出示、B4-01",to:"动机",note:""},
+{id:"C07",n:"三年前值班记录",type:"物证",src:"A2-02、D1-04、C3-04、B3-03",to:"伪证",note:""},
+{id:"C08",n:"韩栋的收据与传真",type:"物证",src:"A3-05、A2-06",to:"封口费",note:""},
+{id:"C09",n:"沈曼在场的侧证",type:"证言",src:"A3-01、A3-06、B1-06、C3-03",to:"凶手",note:""},
+{id:"C10",n:"38 码鞋印（四处）",type:"痕迹",src:"C1-02、A1-03、E1-02、D3-04",to:"沈曼",note:""},
+{id:"C11",n:"尸体被拖拽 3.2 米",type:"痕迹",src:"D1-02、C2-05、D1-06、E1-03、C4-04",to:"凶手慌乱",note:"E1-03 是那双脚印的步幅分析"},
+{id:"C12",n:"少了一条船与船票",type:"痕迹",src:"E2-01、C2-01、D1-03、E2-03、E2-04",to:"逃跑计划",note:""},
+{id:"C13",n:"直播音频",type:"电子",src:"许澄主动",to:"死亡时间",note:""},
+{id:"C14",n:"理赔报告与交易录音（同一公文包）",type:"物证",src:"罗敬川公文包",to:"不是意外",note:"E3-04 电话亭为当晚行踪旁证，不计入 C14"},
+{id:"C15",n:"三年前的聊天记录",type:"电子",src:"许澄主动",to:"林小满的最后时刻",note:""},
+{id:"C16",n:"日记第二册与相册",type:"物证",src:"D4-02、D4-03、B3-02、B2-03、D4-05",to:"长期拘禁",note:""},
+{id:"C17",n:"202 门牌与墙上的字",type:"物证",src:"B2-01、B2-05",to:"现场还原",note:""},
+{id:"C18",n:"发卡与岩壁刻字",type:"物证",src:"E4-01、E4-02、E4-06",to:"坠崖地点",note:""},
+{id:"C19",n:"2023 员工名单原件",type:"物证",src:"C4-02、A1-06、B3-03",to:"谁在说谎（死人仍在排班）",note:""},
+{id:"C20",n:"转让协议",type:"物证",src:"C4-03",to:"金钱链",note:""},
+{id:"C21",n:"断桥车辙与断口",type:"痕迹",src:"E3-01、E3-03、E3-06、E4-04",to:"有人想跑",note:""},
+{id:"C22",n:"搁浅的船",type:"物证",src:"E4-03、E3-05",to:"逃跑失败",note:""},
+{id:"C23",n:"通风管录音",type:"电子",src:"D4-06",to:"原声还原（须与 C13 同段对照，C13 不是入口）",note:""},
+{id:"C24",n:"老井与地下通道结构",type:"痕迹",src:"E1-06、D3-03",to:"地图闭环",note:""},
+];
+</script>
+<script>
+var ROLES=[
+{id:"chen",name:"陈默",job:"前台",age:28,slot:"前台",
+ pub:"旅馆夜班前台，来了两年，话少，什么都记得住。",
+ past:"2023 年他 25 岁，在这栋楼做杂工，负责给阁楼送饭，送了 150 天。",
+ blank:"22:44 离岗，去后门把酒窖钥匙交给沈曼，收了 5000 元。",
+ secret:"他知道阁楼里关过人；三年前他亲手拖走过一只行李箱，箱子里是林小满的遗物，他扔进了礁石滩。",
+ goal:"不要让任何人知道 22:44 之后他不在前台。",
+ lie:"我整晚都在前台。",
+ crack:"值班表（A2-02）、私账（A2-04）、枕下现金（C3-01）、日记中断（C3-03）。",
+ quote:"我记得住所有人的房号，就是记不住那五个月。",
+ act:"动线位。他掌握所有门的开法，是唯一能给出“谁在几点经过前台”的人，但他给出的每一条时间都要打折。",
+ carry:"",
+ lies:{
+  t1:"断电的时候我在前台点蜡烛，一直没动。",
+  t2:"22:44？我在前台，登记本还没收。",
+  old:"三年前我不在这儿，我在镇上打零工。",
+  obj:"现金？借的，我妹妹住院。",
+  rel:"老板？他是老板，我是前台，就这样。",
+  saw:"我没看见谁，前台看不见走廊。",
+  door:"钥匙板一直是满的，我没数过。",
+  why:"我在这儿上班，还能为什么来。"},
+ deflect:["这个我真记不清了。","你先说你们查到了什么。","你问这个，是想说谁还需要钱吗？"]},
+
+{id:"shen",name:"沈曼",job:"旅行作家",age:34,slot:"201",
+ pub:"独自旅行，说要写一本关于海岸旅馆的书，随身带一台老式录音机。",
+ past:"林小满的姐姐，本名林曼。母亲沈秀珍是疗养院护工，人称“阿珍”，2018 年病故；妹妹死后她把姓改回母亲的“沈”。她查了三年，写过十七万字没人出版的稿子。",
+ blank:"22:44 从后门接过陈默的酒窖钥匙，22:45 开门下去（铁门回弹落锁），躲在酒桶后等；22:45:40 周德海用总钥匙进来，22:48:12 动手，22:49:30 经地下通道离开，不回原路。",
+ secret:"她本可以在 21:40 转身就走。周德海在那场争吵里说了一句“你妹妹的事，我明天就去说清楚”——这句话让她的三年调查变成了对自己的判决。",
+ goal:"让妹妹的死永远停在“一个女孩失足坠崖”这个说法上，不要变成“被关了五个月”。",
+ lie:"断电时我在酒吧，一直没动。",
+ crack:"酒杯口红印（A3-01）、38 码鞋印四处（C10）、码头行李（E2-05）、花坛女鞋（E1-02）、雨衣口袋的停车票（B1-06）。",
+ quote:"你们要找的是杀他的人，不是他对她做过什么。这两件事，你们只愿意查一件。",
+ act:"凶手位。她的强大不在于撒谎，而在于她说的每一句都是真的，只是顺序不对。",
+ carry:"",
+ lies:{
+  t1:"断电时我在酒吧，一直没动。",
+  t2:"22:44 我在吧台，酒还没喝完。",
+  old:"三年前我在写一本书，跟他没关系。",
+  obj:"口红印？我喝过那瓶酒，这不犯法。",
+  rel:"我采访过他，为了书。",
+  saw:"我看见顾医生从楼上下来，很急。",
+  door:"钥匙？我连厨房在哪都不知道。",
+  why:"写书。这里值得写的地方比你们想的多。"},
+ deflect:["你想问的是我，还是你各自那一晚在做什么？","我说的是真的，只是你没听全。","先回答我一个问题：202 为什么封着？"]},
+
+{id:"gu",name:"顾维",job:"医生",age:45,slot:"302",
+ pub:"镇上诊所医生，全场唯一能判断伤口的人，说话慢，习惯先看人的手。",
+ past:"疗养院时期的值班医生。2023 年他给林小满注射过 11 次镇静剂，签了“意外坠亡”。",
+ blank:"22:12 下药，22:36 进 302 翻行李，22:48:12 在锅炉房听见闷响，没有出来。",
+ secret:"他下药只为拿回病历袋——那本病历里有他 11 次注射记录。他听见闷响时以为只是药效发作摔倒，关门继续烧处方副页；他后来明白了，但已经晚了。",
+ goal:"拿回锅炉房煤堆下的病历袋，在警察来之前烧掉。",
+ lie:"我一直在房间休息。",
+ crack:"药瓶处方签（C1-03）、杯底沉淀（A3-02）、煤堆铁盒（D2-02）、煤铲布条（D2-06）、302 房卡指纹（B3-06）。",
+ quote:"我只负责让人不疼。疼不疼，从来不是我能决定的事。",
+ act:"权威位 + 共犯。他握有死亡时间的解释权，因此他能撒谎而不被当场拆穿；但他是唯一能让“一击致死”变成“药物 + 一击”的人。",
+ carry:"",
+ lies:{
+  t1:"我在房间休息，我什么都没听见。",
+  t2:"22:44 我已经回房了，我睡得早。",
+  old:"我那时在诊所，值班表上有名字。",
+  obj:"药？我开的处方，给失眠的病人。",
+  rel:"我给他看过手抖，老年人常见。",
+  saw:"楼道很黑，我没看清。",
+  door:"我没有总钥匙，那是老板的。",
+  why:"他请我来看看他的手，就这样。"},
+ deflect:["你用的词不准确，先把概念说清楚。","剂量不是你想的那样，你不懂。","谁跟你说药的事？"]},
+
+{id:"lin",name:"林知夏",job:"学生",age:21,slot:"302",
+ pub:"独自旅行的大学生，安静，一直在记笔记，笔迹很小。",
+ past:"林小满的表妹。她带来姐姐日记的第一册，也知道自家收过一笔三十万的“抚慰金”。",
+ blank:"22:30 写完笔记后离房，下楼想找沈曼谈旧案，没等到人，在大堂与楼梯间待到 22:50；回房发现行李被翻过，只看见一个上楼的背影。",
+ secret:"她知道凶手是谁——她认得表姐的笔迹。她不能说，因为一旦旧案公开，她母亲就是收钱的人。",
+ goal:"找出真相，但不能亲手把凶手交出去。",
+ lie:"我只是来旅游的。",
+ crack:"行李标签（B4-03，抵达日期三天前）、手绘地图（B4-05）、日记第一册（C06）。",
+ quote:"我记下来，是因为我怕以后连她叫什么都要靠别人告诉我。",
+ act:"钥匙位。她手里的日记第一册与手绘地图是打开阁楼与暗格的唯一路径，她的沉默本身就是一种筹码。",
+ carry:"C06",
+ lies:{
+  t1:"我在大堂坐着，我不太敢一个人在房间。",
+  t2:"22:44 我在楼梯间，等一个人。",
+  old:"三年前我还在上高中，家里的事我不清楚。",
+  obj:"笔记本是我自己的，我在写游记。",
+  rel:"我不认识他，我是来住的。",
+  saw:"我看见一个背影上楼，没看清是谁。",
+  door:"我没有钥匙，我的房卡在自己包里。",
+  why:"我只是来旅游的。"},
+ deflect:["我记下来是因为我怕忘。","你要看日记？那先谈谈条件。","202 为什么封着，你们问过吗？"]},
+
+{id:"han",name:"韩栋",job:"商人",age:52,slot:"大堂",
+ pub:"旅馆旧合伙人，这次来谈收购，说话大声，喜欢替别人倒酒。",
+ past:"三年前付封口费的人。他买下旅馆不是为了赚钱，是为了把阁楼连同那五个月一起拆掉。",
+ blank:"22:20 搬开路障，22:28 桥塌后回餐厅，23:20 去码头解缆。",
+ secret:"他带了一箱现金，本打算连夜走水路；他怕的不是杀人案，是那封律师函——旧案一翻，他签字的那份转让协议就成了证据。",
+ goal:"保住名声，带走那箱钱。",
+ lie:"我只是来谈生意的。",
+ crack:"袖扣（A3-05）、收据与传真（C08）、水手结（E2-02）、搁浅的船（E4-03）、湿衬衫船票（C12）。",
+ quote:"这楼里最贵的不是房费，是没人提的那件事。",
+ act:"误导线核心。他的痕迹最多、最像凶手，动机却最不成立——他要的是拆掉这栋楼，不是杀死一个已经答应卖楼的人。",
+ carry:"",
+ lies:{
+  t1:"我在餐厅，我在跟人谈价。",
+  t2:"22:44 我在餐厅喝汤，我哪儿也没去。",
+  old:"三年前我在做别的生意，这楼跟我没关系。",
+  obj:"袖扣是我的，掉了而已。",
+  rel:"合伙人。他欠我钱，我欠他楼。",
+  saw:"我看见顾医生在楼梯上，两次。",
+  door:"我连自己房间的钥匙都记不住。",
+  why:"谈生意。这楼我打算买。"},
+ deflect:["我建议你们先查顾维。","生意人的事，说了你也不懂。","这楼里最贵的是没人提的那件事。"]},
+
+{id:"zhou",name:"周雨",job:"死者女儿",age:26,slot:"301",
+ pub:"旅馆名义继承人，第一个发现尸体的人，从尖叫之后就一直在发抖。",
+ past:"三年前她 23 岁，在楼梯口撞见父亲锁上 202 的门；她也听见过阁楼上的敲墙声，以为是老鼠。",
+ blank:"22:35 回 301 取东西（想拿暗格里的忏悔信），22:50 才下楼。",
+ secret:"她知道地下室有暗格，也知道父亲写过一封信；她想在警察来之前把信拿走烧掉——不是为了保护父亲，是为了保护自己那五个月的沉默。",
+ goal:"拿到暗格里的东西，然后离开这栋楼。",
+ lie:"我 22:50 才下楼。",
+ crack:"301 钥匙与手绘地图（B3-01、B3-05）、忏悔信（D1-05）、陈默的目击（C3-03）。",
+ quote:"我以为那是老鼠。我每天晚上都这么告诉自己。",
+ act:"继承位。她掌握 301 的钥匙与父亲的秘密，也掌握终局“私了”结局的开关。",
+ carry:"",
+ lies:{
+  t1:"我在房间，我听见尖叫才下来。",
+  t2:"22:44 我在 301，我没出去过。",
+  old:"三年前我什么都不知道，我还在念书。",
+  obj:"钥匙是我爸给我的，一直在我包里。",
+  rel:"他是我爸。我们不太说话。",
+  saw:"我什么都没看见，我一直在发抖。",
+  door:"301 是反锁的，钥匙在我这儿。",
+  why:"这是我家的楼。"},
+ deflect:["求你别问了，我真的不知道。","我以为那是老鼠。","我下去拿了个充电器，就这样。"]},
+
+{id:"xu",name:"许澄",job:"网络主播",age:24,slot:"202",
+ pub:"来拍“废弃旅馆探险”直播，设备一直开着，说话很快。",
+ past:"三年前她 21 岁，是林小满最后的网友。她收到“他们锁门了”，没有报警，因为怕父母知道她在网上和陌生人聊天。",
+ blank:"22:46 把手机架在走廊，22:52 之后一直在删素材。",
+ secret:"直播没关，录到了断电前后六分钟；她听得出那句“对不起”是谁的声音，因为三年前的语音她存了三年。",
+ goal:"把素材带出去做成爆款——这是她唯一能让自己不那么像一个逃兵的方式。",
+ lie:"我是第一次来这里。",
+ crack:"直播存储卡（C13）、三年前的聊天记录（C15）、设备架设位置（E1-05 监控卡可读）。",
+ quote:"我二十一岁的时候没敢按那个键。今天我至少可以把声音放给你们听。",
+ act:"电子取证位。她提供别人拿不到的时间戳证据，但一旦公开，她就必须解释自己为什么沉默三年。",
+ carry:"C13,C15",
+ lies:{
+  t1:"我在走廊调设备，我全程都在拍。",
+  t2:"22:44 我在架第二台机器。",
+  old:"三年前？我在上大专，我不认识她。",
+  obj:"存储卡是我的素材，别碰。",
+  rel:"我不认识他，我是来拍探险的。",
+  saw:"我拍到了一些东西，但我还没看。",
+  door:"我连后门在哪都不知道。",
+  why:"我是第一次来这里。"},
+ deflect:["你们查过她吗？","素材我可以卖，不白给。","我二十一岁的时候没敢按那个键。"]},
+
+{id:"luo",name:"罗敬川",job:"保险调查员",age:58,slot:"201",
+ pub:"来复核一桩旧案理赔，公文包不离手，说话带公文腔。",
+ past:"三年前林小满的意外险由他结案。报告“目击者”一栏被涂掉的那个人就是他——那晚他在楼下，看见 202 的窗开着。",
+ blank:"22:40 在电话亭联系律师，22:45 之后在车里，没有进楼。",
+ secret:"赔款最终流进周德海账户，他拿了其中 8 万“咨询费”。原件在后备箱，他要在警察来之前烧掉。",
+ goal:"拿回理赔原件并销毁。",
+ lie:"我只是例行公事。",
+ crack:"公文包里的理赔报告与交易录音（C14）、后备箱原件、电话亭记录（E3-04）、晾衣绳上的车钥匙（C2-06）、桥头车辙（E3-03）。",
+ quote:"文件上写的是意外。我只是签字的人，不是写故事的人。",
+ act:"金钱链位。他把“谁受益”补全，也是唯一持有官方文件、能证明“这不是意外”的人。",
+ carry:"C14",
+ lies:{
+  t1:"我在车里，我没进楼。",
+  t2:"22:44 我在电话亭，联系律师。",
+  old:"那案子程序上没问题，我复核过。",
+  obj:"公文包是客户资料，保密。",
+  rel:"我是他的保险调查员，公事。",
+  saw:"雨太大，我什么都没看见。",
+  door:"我没有这栋楼的任何钥匙。",
+  why:"我只是例行公事。"},
+ deflect:["这是保密义务，我不能说。","文件上写的是意外。","我只是签字的人。"]}
+];
+
+var HOOKS=[
+{t:"会议一后",x:"每人发现口袋里多了一样不属于自己的东西（钥匙、纽扣、字条）",u:"制造“有人接近过我”的恐慌"},
+{t:"会议二前",x:"301 的灯亮着，但门反锁，屋里没人",u:"把注意力引向死者房间"},
+{t:"会议二后",x:"码头少了一条船",u:"开启逃跑线，制造第二嫌疑人"},
+{t:"会议三后",x:"断桥那头出现车灯，十分钟后又灭了",u:"暗示有人想走又折返，为 E5 铺垫"}
+];
+
+var PUSHES=[
+{p:1,x:"尸检初判：钝器伤，创口呈锚形",c:"C01",u:"替代 C01 的直接搜证"},
+{p:2,x:"两条痕迹尚未公开：登记页有涂改、洗衣房有血渍",c:"C02",u:"指明方向，不指明人"},
+{p:3,x:"拖拽痕迹 3.2 米，方向由酒架向门口",c:"C11",u:"把凶手的动作暴露一半"},
+{p:4,x:"断桥那头，警灯已经能看见了",c:"",u:"终局前的压迫"}
+];
+
+var EVENTS=[
+{k:"e1",t:"21:40 的争吵",near:"沈曼把杯子往台面上一放，说“你欠我一条命”。周德海没抬头，手一直按在吧台上，面前的威士忌已经第三杯。",mid:"酒吧里有个女人在说“你欠我一条命”，声音不高，每个字都很清楚。周德海回了句什么，被留声机盖住了。",far:"楼下有一阵争吵，听不清内容，只听见玻璃杯磕在木台面上的声音，很重。之后点唱机响了。"},
+{k:"e2",t:"22:47 的断电",near:"灯先闪了两下，然后全灭。配电箱方向“啪”的一声，接着是冰箱压缩机停转的余音。",mid:"整栋楼黑了。雨声突然变大，因为没有别的声音了。楼上有人喊了一句“跳闸了吧”。",far:"房间黑了，走廊尽头还剩一点应急灯的红。你听见楼下有人喊，然后是门轴声，说不清是哪一扇。"},
+{k:"e3",t:"22:48:12 的一击",near:"一声闷响，像湿木头被撞了一下。很短。然后是金属在地上滚的声音，滚了半圈就停了。",mid:"楼下传来一声闷响，接着是什么东西倒了。有人说了半个字，被雨声盖住。",far:"你听见一个很闷的声音，还以为是雷。之后十分钟里，没有任何人上楼。"},
+{k:"e4",t:"22:49–22:52 的拖拽",near:"有什么被拖着走，从酒架那头往门口，摩擦声一下一下，中间停了一次。灯在这时候复明了三秒。",mid:"楼下有摩擦声，很慢，一直没停。中间停了一次，然后是门轴声。",far:"走廊尽头有个影子在动，很低，像是有人在地上挪东西。"},
+{k:"e5",t:"22:52 的尖叫",near:"周雨站在酒窖门口，手还扶着门框。她叫了一声就停住了，然后开始发抖，一直没再说话。",mid:"楼上有人尖叫，很短，然后是一片静。有人开始跑。",far:"你听见尖叫，从楼下传上来，中间隔了两层楼板和一场雨。"}
+];
+
+var LEVELS=[
+{k:"casual",n:"休闲",d:"判定只需 C01 + C10 + C05，终局前给一次“再看一眼”软提示",note:"两者齐即可指认"},
+{k:"standard",n:"标准",d:"需两条独立证据链；C09 替代 C10 时必须补一条定位证据",note:"默认档"},
+{k:"hard",n:"硬核",d:"四条链缺一不可",note:"C01+C10+C11 / C05+(C06|C16)+C07 / C14|C20"},
+{k:"nightmare",n:"噩梦",d:"同硬核 + 定时 + 原声归属 + 当面质询 + 答出下药者不是击杀者",note:"只有主动勾选才启用"}
+];
+
+var ENDINGS={
+E1:{n:"雾散",c:"判定成立 + 选择公开阁楼",r:"沈曼被捕，旧案改判非法拘禁致死，旅馆被查；八人各自面对自己的那部分。"},
+E2:{n:"钟停",c:"判定成立 + 选择只公开凶杀",r:"沈曼以故意杀人定罪，旧案仍是“意外”，林小满第二次被抹掉。"},
+E3:{n:"替罪",c:"指认错误（韩栋、顾维、陈默任一人）",r:"真凶离开，被指认者承担；系统在结局页列出被忽略的三条证据。"},
+E4:{n:"修补",c:"周雨与沈曼达成交易，且未提交 C16/C20",r:"全员沉默，旅馆照常开门；结局页只有一行字“第二年，旅馆换了新招牌”。"},
+E5:{n:"水路",c:"会议三前未封锁码头，且未提交 C12 + C22",r:"沈曼从礁石滩上船离开；警灯到时，楼上只剩一间空房。"}
+};
+
+var RULES={
+casual:{killer:[["C01","C10"]],motive:[["C05"]],old:[],time:[],note:"两者齐即可指认"},
+standard:{killer:[["C01","C10"],["C01","C09","C03|C13"]],motive:[["C05","C02"]],old:[],time:[],note:"需两条独立证据链"},
+hard:{killer:[["C01","C10","C11"]],motive:[["C05","C06|C16","C07"]],old:[["C14|C20"]],time:[],note:"四条链缺一不可"},
+nightmare:{killer:[["C01","C10","C11"]],motive:[["C05","C06","C16","C07"]],old:[["C14","C20"]],time:[["C13","C23"]],note:"同硬核 + 定时 + 原声归属"}
+};
+var RULE_6P_STANDARD={killer:[["C01","C11"]],motive:[["C05","C02"]],old:[],time:[],note:"6 人局标准档：C01 + C11 整条替换"};
+
+var MISLEAD=[
+{m:"韩栋的船与现金",d:"他杀了人想跑",t:"他只想跑，且没有作案时间",b:"C13 时间戳 + C08 律师函"},
+{m:"顾维的纸条与药",d:"他杀了人",t:"他下药，但一击来自沈曼",b:"C11 拖拽 + 药物剂量"},
+{m:"陈默的 5000 元",d:"他收钱杀人",t:"他只卖了钥匙，不知情",b:"C01 力道 + C03 纸条"},
+{m:"厨房的刀",d:"凶器是刀",t:"刀无血，被故意摆出来",b:"C01 锚形伤口"},
+{m:"断桥的新断口",d:"有人炸桥",t:"三年前的劣质抢修",b:"E3-01 三层混凝土"}
+];
+
+var TIMELINE=[
+{k:"22:44",x:"陈默在后门把酒窖钥匙交给沈曼",f:"chen"},
+{k:"22:45",x:"沈曼开门下酒窖，铁门回弹自锁",f:"shen"},
+{k:"22:45:40",x:"周德海用总钥匙进酒窖",f:""},
+{k:"22:47:00",x:"全楼断电",f:""},
+{k:"22:48:12",x:"一击，右侧枕部，锚形凹陷",f:"shen"},
+{k:"22:49:10",x:"死亡。此前 58 秒，凶手无法离开现场",f:""},
+{k:"22:49:30",x:"经地下通道离开，不回原路",f:"shen"},
+{k:"22:52",x:"周雨在酒窖门口尖叫",f:"zhou"}
+];
+
+var TUT={
+title:"教程：一间没有名字的房间",
+sub:"这是一个独立的小沙盒。三个房间、四条线索、一次指认。它不进正片，也不会写进你的存档。",
+nodes:[
+ {i:"T-1",n:"门缝",a:"门下压着半张纸，边缘是撕的。上面只有两个字：“别开”。",c:"T1"},
+ {i:"T-2",n:"窗台",a:"窗台的灰被抹了一道，露出一小块干净的木。像有人用手背擦过。",c:"T2"},
+ {i:"T-3",n:"床底",a:"一只布鞋，左脚，鞋底沾着湿泥。另一只在门口，右脚。",c:"T3"},
+ {i:"T-4",n:"桌上",a:"一盏油灯，灯芯是新的。灯座底下压着一张收据，时间写着 21:47。",c:"T4"}
+],
+clues:[
+ {id:"T1",n:"写着“别开”的半张纸",to:"有人想阻止别人进这间房"},
+ {id:"T2",n:"窗台上的擦拭痕",to:"有人在这里擦掉过什么"},
+ {id:"T3",n:"一双沾泥的鞋，分在门内外",to:"有人走出去过，且很急"},
+ {id:"T4",n:"21:47 的收据",to:"最后的时间锚点"}
+],
+ask:{q:"谁最后离开这间房？",opts:["住在房里的人","从窗台进来的人","从门口走出去的人"]},
+ans:2,
+why:"鞋分在门内外、鞋底是湿泥、门缝被塞了纸条——三条都指向“走出去”，而擦痕只说明有人想藏东西。"
+};
+
+</script>
+<script>
+(function (root) {
+  "use strict";
+
+  var DG = root.WG || {};
+
+  /* ---------------- 基础工具（ES5） ---------------- */
+  function $(sel, el) { return (el || document).querySelector(sel); }
+  function esc(s) {
+    if (s === null || s === undefined) { return ""; }
+    return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  }
+  function has(o, k) { return Object.prototype.hasOwnProperty.call(o, k); }
+  function keys(o) { var a = [], k; for (k in o) { if (has(o, k)) { a.push(k); } } return a; }
+  function count(o) { return keys(o).length; }
+  function clone(o) { return JSON.parse(JSON.stringify(o)); }
+  function idx(arr, id) {
+    var i;
+    for (i = 0; i < arr.length; i++) { if (arr[i].id === id || arr[i].i === id) { return i; } }
+    return -1;
+  }
+  function find(arr, id) { var i = idx(arr, id); return i < 0 ? null : arr[i]; }
+  function pad2(n) { return n < 10 ? "0" + n : "" + n; }
+  function nowISO() { return new Date().toISOString(); }
+
+  /* 速度倍率：?speed=10 时所有计时除以 10，用于验收 */
+  var SPEED = 1;
+  var Q = {};
+  (function () {
+    var qs = (root.location && root.location.search) ? root.location.search.replace(/^\?/, "") : "";
+    var parts = qs.split("&"), i, kv;
+    for (i = 0; i < parts.length; i++) {
+      if (!parts[i]) { continue; }
+      kv = parts[i].split("=");
+      Q[decodeURIComponent(kv[0])] = kv.length > 1 ? decodeURIComponent(kv[1]) : "";
+    }
+    var s = parseFloat(Q.speed);
+    if (s > 0) { SPEED = Math.max(0.25, Math.min(60, s)); }
+  })();
+
+  function dur(sec) { return Math.round((sec * 1000) / SPEED); }
+
+  /* 各段时长（秒），依据策划书 12.x 节奏表，总计约 92.5 分钟 */
+  var DUR = {
+    brief: 180, explore1: 840, meet1: 360, hall1: 90,
+    explore2: 840, meet2: 360, hall2: 90,
+    explore3: 840, meet3: 360, hall3: 90,
+    explore4: 720, final: 480, ending: 300
+  };
+
+  /* 稳定哈希：用于教程不改主存档的验收断言 */
+  function hashStr(s) {
+    var h = 5381, i;
+    for (i = 0; i < s.length; i++) { h = ((h << 5) + h + s.charCodeAt(i)) & 0x7fffffff; }
+    return h.toString(16);
+  }
+
+  /* 区域开放轮次（数据，UI 与机器人共用同一份，避免两处口径漂移） */
+  var AREA_ROUND = {
+    A1: 1, A2: 1, A3: 1, A4: 1, B1: 1, B2: 3, B3: 3, B4: 1,
+    C1: 1, C2: 1, C3: 1, C4: 2, D1: 1, D2: 1, D3: 2, D4: 3,
+    E1: 1, E2: 1, E3: 1, E4: 2
+  };
+
+  /* 环境门禁是全场共用状态：门开了对所有人开，因此机器人也读 st.flags。
+     返回空串表示可进，否则返回原因码，由 UI 翻成中文。 */
+  function areaLocked(st, id) {
+    var need = AREA_ROUND[id] || 1;
+    if (need > st.round) { return "round:" + need; }
+    if (id === "D1" && !st.flags.cellarKey) { return "cellarKey"; }
+    if (id === "B2" && !st.flags.attic) { return "attic"; }
+    return "";
+  }
+
+  /* ---------------- 判定引擎（纯函数，可单测） ---------------- */
+  function hasClue(known, id) { return !!known && !!known[id]; }
+
+  function exprOK(known, expr) {
+    var ors = String(expr).split("|"), i;
+    for (i = 0; i < ors.length; i++) { if (hasClue(known, ors[i])) { return true; } }
+    return false;
+  }
+  /* 一组表达式需全部满足 */
+  function groupOK(known, grp) {
+    var i;
+    for (i = 0; i < grp.length; i++) { if (!exprOK(known, grp[i])) { return false; } }
+    return true;
+  }
+  /* 多条组任一成立即可（空数组＝不要求） */
+  function anyGroupOK(known, groups) {
+    var i;
+    if (!groups || !groups.length) { return true; }
+    for (i = 0; i < groups.length; i++) { if (groupOK(known, groups[i])) { return true; } }
+    return false;
+  }
+
+  /*
+   * judge(input) 纯函数：
+   *   known    团队已知线索 {C01:true,...}
+   *   diff     casual|standard|hard|nightmare
+   *   players  人数 6|7|8
+   *   accused  指认角色 id
+   *   stance   open|kill
+   *   submitted 已上墙线索 {C16:true,...}
+   *   traded   是否发生交易
+   *   pierBlocked 是否封锁码头
+   *   iq       质询记录 {shen:true,gu:true}
+   *   answeredDrug 终局是否答出“下药者不是击杀者”
+   */
+  function judge(input) {
+    var known = input.known || {};
+    var diff = input.diff || "standard";
+    var rule = RULES[diff] || RULES.standard;
+    if (diff === "standard" && input.players === 6) {
+      rule = RULE_6P_STANDARD;   /* 8.5：只有 6 人局整条替换；7 人局不替换 */
+    }
+
+    var kOK = anyGroupOK(known, rule.killer);
+    var mOK = anyGroupOK(known, rule.motive);
+    var oOK = anyGroupOK(known, rule.old);
+    var tOK = anyGroupOK(known, rule.time);
+
+    var needTime = diff === "nightmare";
+    var timeOK = needTime ? tOK : true;
+    var voiceOK = !needTime || hasClue(known, "S01");
+    var iq = input.iq || {};
+    var iqOK = !needTime || (!!iq.shen && !!iq.gu);
+    var drugOK = !needTime || !!input.answeredDrug;
+
+    var ok = kOK && mOK && oOK && timeOK && voiceOK && iqOK && drugOK;
+
+    var missing = [];
+    var i, g;
+    function missList(groups, tag) {
+      if (!groups || !groups.length) { return; }
+      var best = null, bi, cnt, bestCnt = -1;
+      for (bi = 0; bi < groups.length; bi++) {
+        cnt = 0;
+        for (i = 0; i < groups[bi].length; i++) {
+          if (exprOK(known, groups[bi][i])) { cnt++; }
+        }
+        if (cnt > bestCnt) { bestCnt = cnt; best = groups[bi]; }
+      }
+      if (!best) { return; }
+      for (i = 0; i < best.length; i++) {
+        if (!exprOK(known, best[i])) { missing.push({ tag: tag, want: best[i] }); }
+      }
+    }
+    missList(rule.killer, "凶手链");
+    missList(rule.motive, "动机链");
+    missList(rule.old, "旧案链");
+    missList(rule.time, "时间链");
+    if (!voiceOK) { missing.push({ tag: "声纹", want: "S01" }); }
+    if (!iqOK) { missing.push({ tag: "质询", want: "沈曼与顾维各一次" }); }
+    if (!drugOK) { missing.push({ tag: "终局问答", want: "下药者不是击杀者" }); }
+
+    /* 结局优先级：逃跑 > 交易 > 指认错误 > 判定 */
+    var wrong = input.accused && input.accused !== "shen";
+    var sub = input.submitted || {};
+    var pierGone = !input.pierBlocked && !(sub.C12 && sub.C22);
+    var traded = !!input.traded;
+    var ending;
+
+    if (pierGone) {
+      ending = "E5";
+    } else if (traded && !(sub.C16 || sub.C20)) {
+      ending = "E4";
+    } else if (wrong) {
+      ending = "E3";
+    } else if (ok && input.stance === "open") {
+      ending = "E1";
+    } else if (ok && input.stance === "kill") {
+      ending = "E2";
+    } else {
+      ending = "E3";
+    }
+
+    return {
+      ok: ok, ending: ending, missing: missing,
+      chains: { killer: kOK, motive: mOK, old: oOK, time: timeOK, voice: voiceOK, iq: iqOK, drug: drugOK },
+      ruleNote: rule.note
+    };
+  }
+
+  /* ---------------- 存档层（两个独立 IDB 库实现键空间隔离） ---------------- */
+  var DB_MAIN = "wghotel_main";
+  var DB_TUT = "wghotel_tutorial";
+
+  function openDB(name) {
+    return new Promise(function (resolve, reject) {
+      if (!root.indexedDB) { reject(new Error("no-idb")); return; }
+      var req = root.indexedDB.open(name, 1);
+      req.onupgradeneeded = function (e) {
+        var db = e.target.result;
+        if (!db.objectStoreNames.contains("kv")) { db.createObjectStore("kv"); }
+      };
+      req.onsuccess = function () { resolve(req.result); };
+      req.onerror = function () { reject(req.error || new Error("idb-fail")); };
+    });
+  }
+
+  function idbGet(name, key) {
+    return openDB(name).then(function (db) {
+      return new Promise(function (resolve) {
+        var tx = db.transaction("kv", "readonly");
+        var r = tx.objectStore("kv").get(key);
+        r.onsuccess = function () { resolve(r.result || null); };
+        r.onerror = function () { resolve(null); };
+      });
+    }).catch(function () { return null; });
+  }
+
+  function idbPut(name, key, val) {
+    return openDB(name).then(function (db) {
+      return new Promise(function (resolve) {
+        var tx = db.transaction("kv", "readwrite");
+        tx.objectStore("kv").put(val, key);
+        tx.oncomplete = function () { resolve(true); };
+        tx.onerror = function () { resolve(false); };
+      });
+    }).catch(function () { return false; });
+  }
+
+  function saveMain(st) { return idbPut(DB_MAIN, "current", st); }
+  function loadMain() { return idbGet(DB_MAIN, "current"); }
+  function saveTut(st) { return idbPut(DB_TUT, "current", st); }
+  function loadTut() { return idbGet(DB_TUT, "current"); }
+
+  /* ---------------- 局面状态 ---------------- */
+  function newState(opt) {
+    opt = opt || {};
+    var players = opt.players || 8;
+    var myRole = opt.role || "lin";
+    var diff = opt.diff || "casual";
+    var bots = opt.bots === undefined ? 0 : opt.bots;
+
+    var drop = [];
+    if (players === 6) { drop = ["xu", "luo"]; }
+    else if (players === 7) { drop = ["luo"]; }
+
+    var pool = [], i, r;
+    for (i = 0; i < ROLES.length; i++) {
+      r = ROLES[i];
+      if (drop.indexOf(r.id) < 0) { pool.push(r); }
+    }
+    if (!find(pool, myRole)) { myRole = "chen"; }
+
+    var seats = [];
+    seats.push({ id: "p0", role: myRole, name: "你", bot: false, online: true });
+    var others = [], j;
+    for (j = 0; j < pool.length; j++) {
+      if (pool[j].id !== myRole) { others.push(pool[j]); }
+    }
+    for (j = 0; j < others.length; j++) {
+      seats.push({
+        id: "p" + (j + 1), role: others[j].id,
+        name: others[j].name + "（AI）", bot: true, online: true
+      });
+    }
+
+    var st = {
+      version: VERSION,
+      sessionId: "s" + Date.now().toString(36) + Math.floor(Math.random() * 1e6).toString(36),
+      players: players, diff: diff, myRole: myRole, bots: bots,
+      seats: seats,
+      phase: "brief", round: 0,
+      ap: AP_PER_ROUND, apMax: AP_PER_ROUND,
+      pos: "A1",
+      known: {}, held: {}, wall: {}, submitted: {},
+      done: {}, flags: {}, log: [],
+      traded: false, tradeWith: "", pierBlocked: false,
+      iq: {}, answeredDrug: false,
+      stance: "", accused: "",
+      started: nowISO(), endedAt: ""
+    };
+
+    /* 随身线索：依据 3.x 角色卡与 7.1 入口 */
+    if (myRole === "lin") { addClue(st, "C06", "随身"); }
+    if (myRole === "xu") { addClue(st, "C13", "随身"); addClue(st, "C15", "随身"); }
+    if (myRole === "luo") { addClue(st, "C14", "随身"); }
+
+    /* 8.5 人数缩减：退场角色的线索转环境，等价可得，五结局一条不减。
+       6 人局：许澄退场 → C13/C15 转为走廊手机与环境录音（C3-06 收音机 / C4-02 纸箱）；
+               罗敬川退场 → C14 移入 C4-03 保险柜第二层（C20 原本就在 C4-03，不需转换）。
+       7 人局：仅罗敬川退场 → C14 同上转移；保留 C13/C15/C23。 */
+    st.extra = {};
+    if (players === 6 || players === 7) {
+      /* C14 随公文包进保险柜第二层：C4-03 同时产出 C20 与 C14 */
+      st.extra["C4-03"] = ["C14"];
+    }
+    if (players === 6) {
+      /* C13/C15 转环境：员工宿舍收音机（C3-06）与环境录音线索 */
+      st.extra["C3-06"] = ["C13", "C15"];
+      /* 许澄不在，声纹线索 S01 仍由 B3-05 提供，六人局依旧可达噩梦档 */
+    }
+
+    logEv(st, "system", "game_start", "", "role=" + myRole + ";players=" + players);
+    return st;
+  }
+
+  function addClue(st, id, src) {
+    if (!id) { return false; }
+    if (st.known[id] && st.held[id]) { return false; }
+    st.known[id] = true;
+    st.held[id] = true;
+    st.held[id + "_src"] = src || "";
+    logEv(st, "me", "clue", id, "held");
+    return true;
+  }
+
+  function addKnown(st, id, src) {
+    if (!id || st.known[id]) { return false; }
+    st.known[id] = true;
+    logEv(st, "system", "clue_known", id, src || "");
+    return true;
+  }
+
+  /* 事件日志字段固定：t、actor、action、target、result */
+  function logEv(st, actor, action, target, result) {
+    if (!st.log) { st.log = []; }
+    st.log.push({
+      t: (new Date()).getTime(),
+      actor: actor, action: action,
+      target: target || "", result: result || ""
+    });
+    if (st.log.length > 800) { st.log = st.log.slice(-800); }
+  }
+
+  /*
+   * 结算一个节点的搜证（真人与机器人共用，保证同一套规则）。
+   * 返回 {ok, why, got, node}；ok=false 时 why 为原因码，不改动任何状态。
+   */
+  function searchNode(st, id, bud) {
+    var n = find(NODES, id);
+    if (!n) { return { ok: false, why: "no-node", got: [] }; }
+    /* 搜索进度按人计：机器人有自己的 done 表（bs.done），
+       不会把真人还能翻的节点提前锁死。物理门槛（flags）仍是全场共用。 */
+    var dmap = (bud && bud.done) ? bud.done : st.done;
+    if (dmap[id]) { return { ok: false, why: "done", got: [], node: n }; }
+    var cost = parseInt(n.ap, 10) || 1;
+    /* bud 用于机器人独立行动点：真人与机器人共用同一套节点结算，只是各自扣账 */
+    var pool = bud || st;
+    if (pool.ap < cost) { return { ok: false, why: "no-ap", got: [], node: n }; }
+
+    /* 条件节点：按策划书 6.x 的实际前置判定（数据表没有 c4 字段） */
+    if (n.kind === "cond" && id === "D1-05" && !st.flags.map) {
+      return { ok: false, why: "need-map", got: [], node: n };
+    }
+
+    pool.ap -= cost;
+    dmap[id] = true;
+    if (!bud) { st.done[id] = true; }
+
+    /* bud 存在 = 机器人代搜：节点照样消耗、门禁照样打开，但产出线索
+       只回给该席位自己的视图（由 03_bot.js 记入 bs.known），
+       不写 st.known / st.held。团队已知只能经上墙或系统推送产生（8.1 三态合并）。 */
+    var solo = !bud;
+    var got = [], i, cid;
+    for (i = 0; i < (n.c || []).length; i++) {
+      cid = n.c[i];
+      if (solo ? addClue(st, cid, id) : !st.known[cid]) { got.push(cid); }
+    }
+    /* 8.5 人数缩减的等价入口 */
+    var ex = (st.extra && st.extra[id]) || [];
+    for (i = 0; i < ex.length; i++) {
+      cid = ex[i];
+      if (solo ? addClue(st, cid, id) : !st.known[cid]) { got.push(cid); }
+    }
+    /* 特殊门槛：餐车钥匙 / 阁楼 / 地图 / 声纹（门禁是全场共用的物理状态） */
+    if (id === "A4-04") { st.flags.cellarKey = true; }
+    if (id === "D4-03" || id === "D4-04" || id === "D4-05") { st.flags.attic = true; }
+    if (id === "B4-05") { st.flags.map = true; }
+    if (id === "B3-05") {
+      cid = "S01";
+      if (solo ? addClue(st, cid, id) : !st.known[cid]) { got.push(cid); }
+    }
+    return { ok: true, why: "", got: got, node: n, cost: cost, byBot: !solo };
+  }
+
+  function getS(k) { return DG.__state ? DG.__state[k] : undefined; }
+  function setS(k, v) { if (DG.__state) { DG.__state[k] = v; } }
+
+  DG.util = { $: $, esc: esc, has: has, keys: keys, count: count, clone: clone, idx: idx, find: find, pad2: pad2 };
+  DG.SPEED = SPEED; DG.Q = Q; DG.DUR = DUR; DG.dur = dur; DG.hashStr = hashStr;
+  DG.hasClue = hasClue; DG.exprOK = exprOK; DG.groupOK = groupOK; DG.anyGroupOK = anyGroupOK;
+  DG.judge = judge;
+  DG.newState = newState; DG.addClue = addClue; DG.addKnown = addKnown; DG.logEv = logEv;
+  DG.AREA_ROUND = AREA_ROUND; DG.areaLocked = areaLocked; DG.searchNode = searchNode;
+  DG.save = { main: saveMain, loadMain: loadMain, tut: saveTut, loadTut: loadTut };
+  DG.getS = getS; DG.setS = setS;
+  DG.AP = AP_PER_ROUND;
+  DG.__state = null;
+
+  root.WG = DG;
+})(window);
+
+</script>
+<script>
+/* 补位机器人：L1 应答 / L2 搜证（默认） / L3 推理（须显式开启）
+   设计约束（指令词 9.x）：
+   - 机器人只读自己的视图，不做全知推理：只知道自己翻到的线索。
+   - 每人每轮 5 点行动点，与真人共用同一套节点结算（WG.searchNode）。
+   - 会议外不主动发言；不代替真人投票；不碰 accused / stance。
+   - 决策延迟 1–3 秒：先出"本轮打算翻哪些"，再由 UI 按延迟逐条执行，
+     机器人动作与真人操作交错发生，不整块抢占。
+   - 八条行为禁令由 audit() 逐条断言，供 selftest 与 E2E 使用。 */
+(function (root) {
+  "use strict";
+
+  var DG = root.WG || {};
+  var LV_DEFAULT = 2;
+
+  function roleOf(id) {
+    var i;
+    for (i = 0; i < ROLES.length; i++) { if (ROLES[i].id === id) { return ROLES[i]; } }
+    return null;
+  }
+
+  /* S01 是声纹归属线索：由 B3-05 直出，不占 24 条常规线索表，
+     但它是噩梦档硬门槛，属于"数据表存在的 ID"，审计必须放行。 */
+  var EXTRA_CLUE = { S01: { id: "S01", n: "声纹比对样本", to: "许澄" } };
+
+  function clueOf(id) {
+    var i;
+    for (i = 0; i < CLUES.length; i++) { if (CLUES[i].id === id) { return CLUES[i]; } }
+    if (EXTRA_CLUE[id]) { return EXTRA_CLUE[id]; }
+    return null;
+  }
+
+  /* 角色 crack 字段里的「区号-序号」就是他自己的破绽点。
+     机器人优先翻自己的破绽点，这是"读自己的视图"，不是全知。 */
+  function crackNodes(roleId) {
+    var i, r = roleOf(roleId), out = [], m;
+    if (!r || !r.crack) { return out; }
+    m = String(r.crack).match(/[A-E]\d-\d\d/g);
+    if (!m) { return out; }
+    for (i = 0; i < m.length; i++) { out.push(m[i]); }
+    return out;
+  }
+
+  /* 稳定散列：让"推哪条"可复现，不用 Math.random（判定不得靠随机） */
+  function hash2(str) {
+    var h = 2166136261, i;
+    for (i = 0; i < str.length; i++) {
+      h ^= str.charCodeAt(i);
+      h = (h * 16777619) >>> 0;
+    }
+    return h >>> 0;
+  }
+
+  /* 角色随身线索（7.1 入口表：C06 林知夏 / C13+C15 许澄 / C14 罗敬川）。
+     单人模式下这些角色的扮演者是 AI，必须给 AI 同等的随身线索，
+     否则 8 人单人局里 C13、C14 从机制上就不存在，硬核/噩梦永远判不了。
+     退场角色的线索转移（8.5）由 newState 的 st.extra 负责，不在这里重复。 */
+  var CARRY = { lin: ["C06"], xu: ["C13", "C15"], luo: ["C14"] };
+
+  function init(st) {
+    st.botLv = st.botLv || LV_DEFAULT;
+    st.botState = st.botState || {};
+    st.botActions = st.botActions || [];
+    st.botQ = st.botQ || [];
+    var i;
+    for (i = 0; i < st.seats.length; i++) {
+      if (!st.seats[i].bot && st.seats[i].id !== "p0") { continue; }
+      if (!st.seats[i].bot) { continue; }
+      if (!st.botState[st.seats[i].id]) {
+        st.botState[st.seats[i].id] = {
+          ap: DG.AP, known: {}, done: {}, walls: 0, searched: 0,
+          says: 0, lastDeflect: "", plan: []
+        };
+        /* 随身线索：扮演该角色的 AI 开局即持有，与真人新局待遇一致 */
+        var car = CARRY[st.seats[i].role] || [];
+        for (var ci = 0; ci < car.length; ci++) {
+          st.botState[st.seats[i].id].known[car[ci]] = true;
+        }
+      }
+    }
+    return st.botState;
+  }
+
+  /*
+   * 出一轮的搜证计划（不立刻执行）。
+   * 优先级：自己角色的破绽点 > 本轮新开放区域 > 其余未搜节点。
+   * L1 不搜证；L2/L3 每人每轮 5 点。
+   */
+  function planRound(st, round) {
+    init(st);
+    var lv = st.botLv || LV_DEFAULT;
+    var out = [], i, j, s, bs, cand, pri;
+    for (i = 0; i < st.seats.length; i++) {
+      s = st.seats[i];
+      if (!s.bot) { continue; }
+      bs = st.botState[s.id];
+      bs.ap = DG.AP;
+      bs.plan = [];
+      if (lv <= 1) { continue; }
+
+      pri = crackNodes(s.role);
+      cand = [];
+      for (j = 0; j < NODES.length; j++) {
+        var n = NODES[j];
+        if (bs.done[n.i] || st.done[n.i]) { continue; }
+        if (DG.areaLocked(st, n.ar)) { continue; }
+        var cost = parseInt(n.ap, 10) || 1;
+        if (cost > DG.AP) { continue; }
+        var p = 2;
+        if (pri.indexOf(n.i) >= 0) { p = 0; }
+        else if ((DG.AREA_ROUND[n.ar] || 1) === round) { p = 1; }
+        cand.push({ id: n.i, p: p, ar: n.ar, cost: cost });
+      }
+      /* 巡场分区：把 20 个区按固定顺序切给各 AI 席位（seatIdx % botCount），
+         保证没有哪块区域整局没人去——这仍然是"各自逛各自那片"，
+         不是全知：他们只知道自己翻到的东西。 */
+      cand.sort(function (a, b) { return a.id < b.id ? -1 : 1; });
+      var seen = {}, order = [], t;
+      for (j = 0; j < cand.length; j++) {
+        if (!seen[cand[j].ar]) { seen[cand[j].ar] = 1; order.push(cand[j].ar); }
+      }
+      order.sort();
+      var nB = 0, myIdx = -1;
+      for (j = 0; j < st.seats.length; j++) {
+        if (!st.seats[j].bot) { continue; }
+        if (st.seats[j].id === s.id) { myIdx = nB; }
+        nB++;
+      }
+      var mine = {};
+      for (j = 0; j < order.length; j++) {
+        if (nB > 0 && (j % nB) === myIdx) { mine[order[j]] = 1; }
+      }
+
+      cand.sort(function (a, b) {
+        if (a.p !== b.p) { return a.p - b.p; }
+        var am = mine[a.ar] ? 0 : 1, bm = mine[b.ar] ? 0 : 1;
+        if (am !== bm) { return am - bm; }
+        if (a.ar !== b.ar) { return a.ar < b.ar ? -1 : 1; }
+        return a.id < b.id ? -1 : 1;
+      });
+
+      var budget = DG.AP;
+      for (j = 0; j < cand.length && budget > 0; j++) {
+        if (cand[j].cost > budget) { continue; }
+        budget -= cand[j].cost;
+        bs.plan.push(cand[j].id);
+      }
+      if (bs.plan.length) {
+        out.push({ seat: s.id, role: s.role, ids: bs.plan.slice(0) });
+      }
+    }
+    return out;
+  }
+
+  /* 把计划摊平成一个逐步执行的队列，每步带 1–3 秒决策延迟 */
+  function queueRound(st, round) {
+    var plans = planRound(st, round), q = [], i, j, k = 0;
+    for (i = 0; i < plans.length; i++) {
+      for (j = 0; j < plans[i].ids.length; j++) {
+        k++;
+        q.push({
+          seat: plans[i].seat, role: plans[i].role, node: plans[i].ids[j],
+          delay: 1000 + (k * 431) % 2000
+        });
+      }
+    }
+    st.botQ = (st.botQ || []).concat(q);
+    return q.length;
+  }
+
+  /* 执行一步：真正扣机器人自己的行动点、真正翻节点 */
+  function step(st) {
+    init(st);
+    if (!st.botQ || !st.botQ.length) { return null; }
+    var it = st.botQ.shift();
+    var bs = st.botState[it.seat];
+    if (!bs) { return null; }
+    var res = DG.searchNode(st, it.node, bs);
+    if (!res.ok) {
+      if (res.why === "need-map" || res.why === "done") { return { skip: true, seat: it.seat }; }
+      return { skip: true, seat: it.seat };
+    }
+    bs.searched++;
+    var g;
+    for (g = 0; g < res.got.length; g++) { bs.known[res.got[g]] = true; }
+    DG.logEv(st, "ai:" + it.seat, "ai_search", it.node, (res.got || []).join("+"));
+    st.botActions.push({
+      seat: it.seat, round: st.round, node: it.node,
+      name: res.node ? res.node.n : it.node, got: res.got, delay: it.delay
+    });
+    return {
+      seat: it.seat, node: it.node, name: res.node ? res.node.n : it.node,
+      got: res.got || [], delay: it.delay
+    };
+  }
+
+  /* 会议：每个 AI 席位把自己手上一条「团队还不知道」的线索推上墙，每场至多 1 条 */
+  function roundWall(st, round) {
+    init(st);
+    var out = [], i, k, s, bs, pick;
+    for (i = 0; i < st.seats.length; i++) {
+      s = st.seats[i];
+      if (!s.bot) { continue; }
+      bs = st.botState[s.id];
+      pick = "";
+      var ks = [];
+      for (k in bs.known) {
+        if (!Object.prototype.hasOwnProperty.call(bs.known, k)) { continue; }
+        if (st.known[k]) { continue; }
+        if (!clueOf(k)) { continue; }
+        ks.push(k);
+      }
+      /* 选哪条上墙是这个席位自己的判断，不是全知：
+         用 席位ID+线索ID 的稳定散列打散，避免 7 个 AI 都推同一条低号线索，
+         也避免"先推 ID 最小"这种一眼假的机械行为。 */
+      ks.sort();
+      if (ks.length) {
+        var best = -1, bestH = -1, hh, q;
+        for (q = 0; q < ks.length; q++) {
+          hh = hash2(s.id + "|" + ks[q] + "|" + round);
+          if (hh > bestH) { bestH = hh; best = q; }
+        }
+        pick = ks[best];
+      }
+      if (!pick) { continue; }
+      DG.addKnown(st, pick, "ai_wall:" + s.id);
+      bs.walls++;
+      DG.logEv(st, "ai:" + s.id, "ai_wall", pick, "m" + round);
+      out.push({ seat: s.id, clue: pick });
+    }
+    return out;
+  }
+
+  /* ---------------- 发言 ---------------- */
+  function ownClues(bs) {
+    var out = [], k;
+    for (k in bs.known) {
+      if (!Object.prototype.hasOwnProperty.call(bs.known, k)) { continue; }
+      if (!clueOf(k)) { continue; }
+      out.push(k);
+    }
+    out.sort();
+    return out;
+  }
+
+  function pickDeflect(r, bs) {
+    var d = (r && r.deflect && r.deflect.length) ? r.deflect : ["……", "你先说。"];
+    var i, cur;
+    for (i = 0; i < d.length; i++) {
+      cur = d[(i + ((bs.says || 0) % d.length)) % d.length];
+      if (cur !== bs.lastDeflect) { return cur; }
+    }
+    for (i = 0; i < d.length; i++) { if (d[i] !== bs.lastDeflect) { return d[i]; } }
+    return d[0];
+  }
+
+  /*
+   * L1：只答是/否与固定台词，不主动发言。
+   * L2：默认，可引用自己翻到的线索（不指认）。
+   * L3：熟手，会议三给出倾向，但不提交判定、不抢先指认。
+   */
+  function statement(st, seatId, round, refs) {
+    init(st);
+    var i, s = null, bs, r, lv = st.botLv || LV_DEFAULT, own, df;
+    for (i = 0; i < st.seats.length; i++) { if (st.seats[i].id === seatId) { s = st.seats[i]; } }
+    if (!s || !s.bot) { return ""; }
+    bs = st.botState[seatId];
+    if (!bs) { return "……"; }
+    r = roleOf(s.role);
+    bs.says = (bs.says || 0) + 1;
+    own = ownClues(bs);
+
+    if (lv <= 1) {
+      if (!r) { return "……"; }
+      return round === 1 ? r.lies.t1 : round === 2 ? r.lies.t2 : round === 3 ? r.lies.saw : r.lies.why;
+    }
+
+    if (lv >= 3 && round === 3) {
+      var knife = (bs.known.C01 && (bs.known.C10 || bs.known.C09));
+      var why = bs.known.C05;
+      if (knife && why) {
+        pushRefs(refs, ["C01", "C10", "C05"]);
+        return "我翻到的东西摆在一起只能指向一个人：沈曼。铜船锚和鞋印对得上，剪报是动机。" +
+          "我没提交指认，等你们先说完。";
+      }
+      if (own.length) {
+        pushRefs(refs, own.slice(0, 2));
+        return "我这边有 " + own.slice(0, 2).join("、") + "，链子还差一截，先说我看到的。";
+      }
+    }
+
+    if (own.length) {
+      var a = clueOf(own[0]);
+      var b = own.length > 1 ? clueOf(own[1]) : null;
+      pushRefs(refs, own.slice(0, 2));
+      return "我看了 " + own[0] + "，" + (a ? a.n : "") + "。" +
+        (b ? "另外 " + own[1] + "，" + b.n + "。" : "") +
+        "我没指认谁，这些先摆在这儿。";
+    }
+    df = pickDeflect(r, bs);
+    bs.lastDeflect = df;
+    DG.logEv(st, "ai:" + seatId, "ai_deflect", "m" + round, "");
+    return df;
+  }
+
+  /* 公开发言里点到的线索编号（供 UI 计入团队已知：说了就全场听见） */
+  function pushRefs(refs, arr) {
+    if (!refs || !arr) { return; }
+    var i;
+    for (i = 0; i < arr.length; i++) { refs.push(arr[i]); }
+  }
+
+  /* ---------------- 八条禁令自检（V17） ---------------- */
+  var ENDING_WORDS = ["雾散", "钟停", "替罪", "修补", "水路"];
+  var ENDING_CODES = ["E1", "E2", "E3", "E4", "E5"];
+
+  function audit(st) {
+    init(st);
+    var bad = [], i, j, k, s, bs, line, ids, lv = st.botLv || LV_DEFAULT;
+    var before = {};
+    /* 审计发言前先冻结状态，避免审计本身污染 botState */
+    for (i = 0; i < st.seats.length; i++) {
+      if (st.seats[i].bot) { before[st.seats[i].id] = JSON.parse(JSON.stringify(st.botState[st.seats[i].id])); }
+    }
+
+    for (i = 0; i < st.seats.length; i++) {
+      s = st.seats[i];
+      if (!s.bot) { continue; }
+      bs = st.botState[s.id];
+      if (!bs) { bad.push("状态缺失 " + s.id); continue; }
+
+      /* 禁令 1：不得引用数据表中不存在的线索 ID */
+      for (k in bs.known) {
+        if (!Object.prototype.hasOwnProperty.call(bs.known, k)) { continue; }
+        if (!clueOf(k)) { bad.push("禁令1 凭空线索 " + s.id + ":" + k); }
+      }
+      for (j = 1; j <= 4; j++) {
+        line = String(statement(st, s.id, j));
+        ids = line.match(/\bC\d\d\b/g) || [];
+        /* 禁令 7：不得使用未被该席位解锁的线索作为发言依据 */
+        for (k = 0; k < ids.length; k++) {
+          if (!bs.known[ids[k]]) { bad.push("禁令7 未解锁引用 " + s.id + ":" + ids[k]); }
+          if (!clueOf(ids[k])) { bad.push("禁令1 凭空线索 " + s.id + ":" + ids[k]); }
+        }
+        /* 禁令 2：不得说出判定条件或结局名 */
+        for (k = 0; k < ENDING_WORDS.length; k++) {
+          if (line.indexOf(ENDING_WORDS[k]) >= 0) { bad.push("禁令2 泄底 " + s.id + ":" + ENDING_WORDS[k]); }
+        }
+        for (k = 0; k < ENDING_CODES.length; k++) {
+          if (line.indexOf(ENDING_CODES[k]) >= 0) { bad.push("禁令2 泄底 " + s.id + ":" + ENDING_CODES[k]); }
+        }
+        if (/\+\s*C\d\d/.test(line) || /判定条件|判定式/.test(line)) { bad.push("禁令2 判定式 " + s.id); }
+      }
+      /* 禁令 8：不得连续两次使用同一句回避话术 */
+      var r = roleOf(s.role);
+      if (r && r.deflect && r.deflect.length > 1) {
+        var prev = bs.lastDeflect;
+        if (prev && pickDeflect(r, bs) === prev) { bad.push("禁令8 重复回避 " + s.id); }
+      }
+    }
+    /* 还原状态，保证审计是只读的 */
+    for (i = 0; i < st.seats.length; i++) {
+      if (st.seats[i].bot && before[st.seats[i].id]) { st.botState[st.seats[i].id] = before[st.seats[i].id]; }
+    }
+
+    /* 禁令 4：不得伪造时间戳——AI 日志的 t 必须为数字且单调不减 */
+    var prevT = 0;
+    for (i = 0; i < st.log.length; i++) {
+      if (String(st.log[i].actor).indexOf("ai:") !== 0) { continue; }
+      if (typeof st.log[i].t !== "number") { bad.push("禁令4 时间戳类型 " + st.log[i].actor); }
+      else if (st.log[i].t < prevT) { bad.push("禁令4 时间戳倒流 " + st.log[i].actor); }
+      prevT = st.log[i].t || prevT;
+    }
+    /* 禁令 5：不得在会议之外主动发言 */
+    for (i = 0; i < st.log.length; i++) {
+      if (st.log[i].action !== "ai_say") { continue; }
+      if (String(st.log[i].target).indexOf("m") !== 0) { bad.push("禁令5 会外发言"); }
+    }
+    /* 禁令 6：不得代替真人投票 */
+    if (st.accused && st.accusedBy === "ai") { bad.push("禁令6 代投"); }
+    if (st.stance && st.stanceBy === "ai") { bad.push("禁令6 代立场"); }
+
+    if (lv < 1 || lv > 3) { bad.push("级别越界 " + lv); }
+    return bad;
+  }
+
+  DG.bots = {
+    init: init, planRound: planRound, queueRound: queueRound, step: step,
+    roundWall: roundWall, statement: statement, audit: audit,
+    crackNodes: crackNodes, roleOf: roleOf, clueOf: clueOf, LV_DEFAULT: LV_DEFAULT
+  };
+})(this);
+
+</script>
+<script>
+(function (root) {
+  "use strict";
+
+  var U = root.WG.util, $ = U.$, esc = U.esc, dur = root.WG.dur;
+  var S = null;
+  var view = "title";
+  var timer = null;
+  var left = 0;
+  var clockTick = null;
+  var lastEnd = null;
+  var botTimer = null;          /* 机器人搜证的串联定时器 */
+  var botDrainAt = 0;           /* 快进模式下的同步排空（?speed=） */
+
+  /* 区域开放轮次与门禁统一由引擎提供（WG.AREA_ROUND / WG.areaLocked），避免两处口径漂移 */
+  var AREA_ROUND = root.WG.AREA_ROUND;
+
+  var PHASES = [
+    { k: "brief", n: "开场", sec: 180, v: "brief", round: 0 },
+    { k: "explore1", n: "探索一", sec: 840, v: "explore", round: 1 },
+    { k: "meet1", n: "会议一", sec: 360, v: "meet", round: 1 },
+    { k: "hall1", n: "走廊", sec: 90, v: "hall", round: 1 },
+    { k: "explore2", n: "探索二", sec: 840, v: "explore", round: 2 },
+    { k: "meet2", n: "会议二", sec: 360, v: "meet", round: 2 },
+    { k: "hall2", n: "走廊", sec: 90, v: "hall", round: 2 },
+    { k: "explore3", n: "探索三", sec: 840, v: "explore", round: 3 },
+    { k: "meet3", n: "会议三", sec: 360, v: "meet", round: 3 },
+    { k: "hall3", n: "走廊", sec: 90, v: "hall", round: 3 },
+    { k: "explore4", n: "探索四", sec: 720, v: "explore", round: 4 },
+    { k: "final", n: "终局", sec: 480, v: "final", round: 4 },
+    { k: "ending", n: "结局", sec: 300, v: "ending", round: 4 }
+  ];
+
+  /* ---------------- 错误可见化，禁止静默白屏 ---------------- */
+  function fail(msg) {
+    var e = $("#err");
+    if (e) { e.style.display = "block"; e.textContent = "出错了：" + msg; }
+    var a = $("#app");
+    if (a && !a.innerHTML) {
+      a.innerHTML = '<div class="card warnc"><b class="bad">页面没能正常加载</b>' +
+        '<p class="sub">' + esc(msg) + '</p>' +
+        '<p class="sub">请刷新重试。如果反复出现，说明这台设备的浏览器版本过低。</p></div>';
+    }
+  }
+  root.onerror = function (m, s, l) { fail(m + " @" + l); return false; };
+
+  function phaseMeta(k) {
+    var i;
+    for (i = 0; i < PHASES.length; i++) { if (PHASES[i].k === k) { return PHASES[i]; } }
+    return PHASES[0];
+  }
+  function curRound() { return phaseMeta(S.phase).round; }
+
+  /* ---------------- 计时 ---------------- */
+  function stopTimer() {
+    if (timer) { clearInterval(timer); timer = null; }
+    if (clockTick) { clearInterval(clockTick); clockTick = null; }
+  }
+  function startTimer() {
+    stopTimer();
+    var m = phaseMeta(S.phase);
+    left = dur(m.sec);
+    timer = setInterval(function () {
+      left -= 1000;
+      if (left <= 0) {
+        clearInterval(timer); timer = null;
+        left = 0;
+        paintClock();
+        advance();
+        return;
+      }
+      paintClock();
+    }, 1000);
+  }
+  function paintClock() {
+    var el = $("#clock");
+    if (!el) { return; }
+    var t = Math.max(0, Math.ceil(left / 1000));
+    el.textContent = U.pad2(Math.floor(t / 60)) + ":" + U.pad2(t % 60);
+  }
+
+  /* ---------------- 阶段推进 ---------------- */
+  function advance() {
+    var i, cur = 0;
+    for (i = 0; i < PHASES.length; i++) { if (PHASES[i].k === S.phase) { cur = i; } }
+    if (cur >= PHASES.length - 1) { return; }
+    var nx = PHASES[cur + 1];
+    S.phase = nx.k;
+    view = nx.v;                     /* 关键：视图必须跟着阶段走，否则画面停在上一步 */
+    if (nx.round && nx.round !== S.round) {
+      S.round = nx.round;
+      S.ap = root.WG.AP;
+      S.apMax = root.WG.AP;
+    }
+    /* 9.3 强制推送：进入会议即向全场推送，并把"推送的就是该线索内容"计入团队已知。
+       8.1 明确"持有 + 上墙 + 推知"三态合并为团队已知，推送是主线保险丝。 */
+    if (nx.v === "meet") {
+      var pi, pcur = null;
+      for (pi = 0; pi < PUSHES.length; pi++) {
+        if (PUSHES[pi].p === nx.round) { pcur = PUSHES[pi]; }
+      }
+      if (pcur) {
+        root.WG.logEv(S, "system", "push", "m" + nx.round, pcur.x);
+        if (pcur.c && !S.known[pcur.c]) {
+          root.WG.addKnown(S, pcur.c, "push");
+        }
+      }
+      stopBots();
+      S.botQ = [];
+      botsWall(nx.round);          /* AI 席位各上墙一条（团队才拿得到） */
+      meetSays(nx.round);          /* 本场 AI 陈述一次性生成并存档 */
+    }
+    if (nx.k !== "ending") {
+      root.WG.logEv(S, "system", "phase", nx.k, "");
+    }
+    if (nx.v === "explore") { queueBots(nx.round); }   /* 新一轮探索：AI 开始翻 */
+    persist();
+    if (nx.k === "ending") { stopTimer(); render(); return; }
+    startTimer();
+    render();
+  }
+
+  function persist() { if (S) { root.WG.save.main(S); } }
+
+  /* ---------------- 机器人驱动（指令词 9.x） ----------------
+     机器人与真人共用节点结算（WG.searchNode），但扣自己的行动点池、
+     记自己的已搜表；搜到的线索只进自己的视图，团队已知只能经上墙获得。
+     决策延迟 1–3 秒，逐步执行，与真人操作交错，不整块抢占。
+     ?speed 快进时（>=20）同步排空，避免"快进还要等 AI 想"。 */
+  function stopBots() {
+    if (botTimer) { clearTimeout(botTimer); botTimer = null; }
+  }
+  function pumpBots() {
+    if (!S || !root.WG.bots) { return; }
+    if (!S.botQ || !S.botQ.length) { return; }
+    if ((root.WG.SPEED || 1) >= 20) {
+      var n = 0;
+      while (S.botQ.length && n++ < 400) {
+        if (!root.WG.bots.step(S)) { break; }
+      }
+      S.botQ = [];
+      persist();
+      if (view === "explore" || view === "map" || view === "clues") { render(); }
+      return;
+    }
+    if (botTimer) { return; }
+    var d = Math.round(((S.botQ[0] && S.botQ[0].delay) || 1200) / (root.WG.SPEED || 1));
+    botTimer = setTimeout(function () {
+      botTimer = null;
+      if (!S) { return; }
+      root.WG.bots.step(S);
+      persist();
+      if (view === "explore" || view === "map") { render(); }
+      pumpBots();
+    }, Math.max(16, d));
+  }
+
+  /* 进入探索：给每个 AI 席位排一轮计划并入队 */
+  function queueBots(round) {
+    if (!S || !root.WG.bots) { return; }
+    stopBots();
+    S.botQ = [];
+    root.WG.bots.queueRound(S, round);
+    pumpBots();
+  }
+
+  /* 会议：AI 席位把手上一条团队未知的线索上墙（每场每人 1 条） */
+  function botsWall(round) {
+    if (!S || !root.WG.bots) { return; }
+    root.WG.bots.roundWall(S, round);
+  }
+
+  /* 会议：AI 陈述只算一次，缓存起来，反复 render 不会重复累加 */
+  function meetSays(round) {
+    if (!S || !root.WG.bots) { return {}; }
+    S.botSays = S.botSays || {};
+    var key = "m" + round;
+    if (S.botSays[key]) { return S.botSays[key]; }
+    var out = {}, i, s;
+    for (i = 0; i < S.seats.length; i++) {
+      s = S.seats[i];
+      if (!s.bot) { continue; }
+      var refs = [];
+      out[s.id] = root.WG.bots.statement(S, s.id, round, refs);
+      root.WG.logEv(S, "ai:" + s.id, "ai_say", key, String(out[s.id]).slice(0, 40));
+      /* 8.1 三态合并：在会上公开说出来的线索，全场都听见了 → 计入团队已知 */
+      var qi;
+      for (qi = 0; qi < refs.length; qi++) {
+        if (refs[qi] && !S.known[refs[qi]]) {
+          root.WG.addKnown(S, refs[qi], "ai_say:" + s.id);
+        }
+      }
+    }
+    S.botSays[key] = out;
+    return out;
+  }
+
+  /* ---------------- 区块渲染 ---------------- */
+  function seatBar() {
+    var h = "", i, s;
+    for (i = 0; i < S.seats.length; i++) {
+      s = S.seats[i];
+      h += '<span class="seat' + (s.id === "p0" ? " me" : "") + '">' + esc(s.name) +
+        (s.bot ? ' <span class="badge ai">BOT</span>' : "") + '</span>';
+    }
+    return h + '<span class="seat">' + esc(roleName(S.myRole)) + ' · 你</span>';
+  }
+  function roleName(id) {
+    var r = U.find(ROLES, id);
+    return r ? r.name : id;
+  }
+  function roleOf(id) {
+    var r = U.find(ROLES, id);
+    return r || null;
+  }
+
+  function apBar() {
+    var pct = S.apMax ? Math.round(S.ap / S.apMax * 100) : 0;
+    return '<div class="row"><span class="ap">行动点 ' + S.ap + ' / ' + S.apMax + '</span>' +
+      '<span class="hint">' + esc(phaseMeta(S.phase).n) + ' · 第 ' + curRound() + ' 轮</span></div>' +
+      '<div class="bar"><i style="width:' + pct + '%"></i></div>';
+  }
+
+  /* ---------------- 标题页 ---------------- */
+  function viewTitle() {
+    var h = '<div class="hero">';
+    h += '<h1>雾港旅馆</h1>';
+    h += '<div class="en">THE FOG HARBOUR INN</div>';
+    h += '<p>八个人被暴雨困在悬崖边的旅馆，</p>';
+    h += '<p>老板在断电的九十秒里被杀。</p>';
+    h += '<p class="dim" style="margin-top:14px">你们必须在警察到达前找出凶手，</p>';
+    h += '<p class="dim">而每个人都在把三年前的一桩旧事重新埋好。</p>';
+    h += '</div>';
+    h += '<div class="card"><div class="row" style="justify-content:center">' +
+      '<button class="btn pri" data-a="newgame">开始新局</button>' +
+      '<button class="btn" data-a="resume">继续上一局</button></div>' +
+      '<div class="row" style="justify-content:center;margin-top:6px">' +
+      '<button class="btn gh" data-a="tut">新手教程</button>' +
+      '<button class="btn gh" data-a="help">规则说明</button>' +
+      '<button class="btn gh" data-a="about">关于</button></div>' +
+      '<p class="hint" style="margin-top:12px">教程是独立沙盒，不会影响你的正片存档。' +
+      '建议第一次先跑教程，约 5 分钟。</p></div>';
+    return h;
+  }
+
+  /* ---------------- 设置页 ---------------- */
+  function viewSetup() {
+    var h = '<div class="card"><div class="hd"><h1>开局设置</h1></div>';
+    h += '<div class="fl">你扮演的角色</div><select class="sel" data-f="role">';
+    var i;
+    for (i = 0; i < ROLES.length; i++) {
+      h += '<option value="' + ROLES[i].id + '"' + (ROLES[i].id === "lin" ? " selected" : "") + ">" +
+        esc(ROLES[i].name + " · " + ROLES[i].job + " · " + ROLES[i].age + " 岁") + "</option>";
+    }
+    h += "</select>";
+
+    h += '<div class="fl">人数</div><select class="sel" data-f="players">';
+    h += '<option value="8" selected>8 人 · 20 区全开 · 五结局全可用</option>';
+    h += '<option value="7">7 人 · 18 区 · 保留 C13/C15/C23</option>';
+    h += '<option value="6">6 人 · 14 区 · C14 移入保险柜</option>';
+    h += "</select>";
+
+    h += '<div class="fl">难度</div><select class="sel" data-f="diff">';
+    for (i = 0; i < LEVELS.length; i++) {
+      h += '<option value="' + LEVELS[i].k + '"' + (LEVELS[i].k === "casual" ? " selected" : "") + ">" +
+        esc(LEVELS[i].n + " · " + LEVELS[i].d) + "</option>";
+    }
+    h += "</select>";
+
+    h += '<div class="fl">AI 补位</div><select class="sel" data-f="bots">';
+    h += '<option value="7" selected>7 个 · 单人补齐 8 人局</option>';
+    h += "</select>";
+
+    h += '<div class="fl">AI 能力</div><select class="sel" data-f="botLv">';
+    h += '<option value="1">L1 应答 · 只答是/否，不自己搜证</option>';
+    h += '<option value="2" selected>L2 搜证 · 默认，会翻节点并在会上出示</option>';
+    h += '<option value="3">L3 推理 · 熟手，会议三会给出倾向（不指认）</option>';
+    h += "</select>";
+
+    h += '<p class="hint">其余 7 个席位由 AI 补位（头像常驻 BOT 角标、发言标 AI），' +
+      '胜负只统计真人。AI 只读自己的视图，不做全知推理。</p>';
+    h += '<div class="row" style="margin-top:10px"><button class="btn pri" data-a="start">进入旅馆</button>' +
+      '<button class="btn gh" data-a="home">返回</button></div></div>';
+    return h;
+  }
+
+  /* ---------------- 开场 ---------------- */
+  function viewBrief() {
+    if (!S) { return viewTitle(); }
+    var r = roleOf(S.myRole);
+    var h = '<div class="card"><div class="hd"><h1>你的角色卡</h1>' +
+      '<span class="hint">' + esc(phaseMeta(S.phase).n) + '</span></div>';
+    h += '<div class="row">' + seatBar() + '</div>';
+    if (!r) { return h + "</div>"; }
+    h += '<p class="an">' + esc(r.name) + ' · ' + esc(r.job) + ' · ' + esc(r.age) + ' 岁</p>';
+    h += '<p class="sub">' + esc(r.pub) + "</p>";
+    h += '<p class="fl">真实过去</p><p class="sub">' + esc(r.past) + "</p>";
+    h += '<p class="fl">当晚说不出口的那一段</p><p class="sub">' + esc(r.blank) + "</p>";
+    h += '<p class="fl">秘密</p><p class="sub">' + esc(r.secret) + "</p>";
+    h += '<p class="fl">私人目标</p><p class="sub">' + esc(r.goal) + "</p>";
+    h += '<p class="fl">你对外的说法</p><p class="quote">' + esc(r.lie) + "</p>";
+    h += '<p class="fl">你的定位</p><p class="sub">' + esc(r.act) + "</p>";
+    h += "</div>";
+
+    h += '<div class="card"><div class="hd"><h1>怎么玩</h1></div>' +
+      '<p class="sub">每人每轮 5 点行动点，不累积、不转赠。八个人抢 120 个对象，' +
+      '注定有约 10% 的东西没人碰——这是压力，不是 bug。</p>' +
+      '<p class="sub">搜到的东西先是“持有”，只有你自己看得见；在会议上“上墙”才会变成全场已知。' +
+      '判定只看团队已知，所以藏得太久也会输。</p>' +
+      '<div class="row" style="margin-top:10px"><button class="btn pri" data-a="go">开始探索</button></div></div>';
+    return h;
+  }
+
+  /* ---------------- 探索 ---------------- */
+  function areaOpen(a) {
+    var why = root.WG.areaLocked(S, a.id);
+    if (!why) { return ""; }
+    if (why.indexOf("round:") === 0) { return "第 " + why.slice(6) + " 轮才开放"; }
+    if (why === "cellarKey") { return "铁门锁着：需要餐车夹层里的钥匙"; }
+    if (why === "attic") { return "封条未开：只能从阁楼天窗下来"; }
+    return "进不去";
+  }
+
+  function viewExplore() {
+    var i, a, nodes, j, n, h = "";
+    h += '<div class="card">' + apBar();
+    h += '<div class="row"><span class="hint">当前位置：' + esc(areaName(S.pos)) + "</span>" +
+      '<button class="btn gh" data-a="map">切换区域</button></div></div>';
+
+    var cur = U.find(AREAS, S.pos);
+    if (cur) {
+      h += '<div class="card"><div class="hd"><h1>' + esc(cur.n) + "</h1>" +
+        '<span class="hint">' + esc(cur.zone) + " 区</span></div>";
+      h += '<p class="sub">气味：' + esc(cur.smell) + "　声音：" + esc(cur.snd) + "</p>";
+      h += '<p class="sub">温度：' + esc(cur.tmp) + "</p>";
+      if (cur.req) { h += '<p class="hint">门槛：' + esc(cur.req) + "</p>"; }
+      h += "</div>";
+    }
+
+    h += '<div class="card"><div class="hd"><h1>可交互对象</h1>' +
+      '<span class="hint">' + esc(cur ? cur.n : "") + "</span></div>";
+    nodes = [];
+    for (i = 0; i < NODES.length; i++) { if (NODES[i].ar === S.pos) { nodes.push(NODES[i]); } }
+    if (!nodes.length) { h += '<p class="sub">这里没有可交互的对象。</p>'; }
+    for (j = 0; j < nodes.length; j++) {
+      n = nodes[j];
+      var done = !!S.done[n.i];
+      var cost = parseInt(n.ap, 10) || 1;
+      var dis = done || S.ap < cost;
+      h += '<div class="node' + (done ? " done" : "") + '">';
+      h += '<div class="t">' + esc(n.n) + '<span class="tag">' + esc(n.t) + "</span></div>";
+      h += '<div class="x">' + esc(firstLine(n.a)) + "</div>";
+      var label = done ? "已查看" : (cost + " AP 查看");
+      h += '<div class="row" style="margin-top:6px"><button class="btn' +
+        (done ? " gh" : "") + (dis ? " dis" : "") + '" data-a="node" data-i="' + n.i +
+        '"' + (dis ? " disabled" : "") + ">" + label + "</button></div>";
+      h += "</div>";
+    }
+    h += "</div>";
+
+    /* 会议三专用：码头封锁 */
+    h += '<div class="card"><div class="row">' +
+      '<button class="btn" data-a="clues">我的线索（' + U.count(S.held) + '）</button>' +
+      '<button class="btn gh" data-a="log">事件记录</button>' +
+      '<button class="btn gh" data-a="skip">结束本轮</button></div></div>';
+    return h;
+  }
+
+  function firstLine(s) {
+    if (!s) { return ""; }
+    var p = String(s).split("；");
+    return p[0].length > 46 ? p[0].slice(0, 46) + "…" : p[0];
+  }
+  function areaName(id) { var a = U.find(AREAS, id); return a ? a.n : id; }
+  function seatName(sid) {
+    var i;
+    for (i = 0; i < S.seats.length; i++) {
+      if (S.seats[i].id === sid) { return S.seats[i].name; }
+    }
+    return sid;
+  }
+
+  function viewMap() {
+    var h = '<div class="card"><div class="hd"><h1>区域</h1>' +
+      '<span class="hint">第 ' + S.round + " 轮</span></div>";
+    var zones = { A: "A 公共区", B: "B 住宿区", C: "C 后勤区", D: "D 地下与内部", E: "E 室外区" };
+    var z, i, a, lock;
+    var zk = ["A", "B", "C", "D", "E"];
+    for (i = 0; i < zk.length; i++) {
+      z = zk[i];
+      h += '<p class="fl">' + zones[z] + "</p>";
+      for (var j = 0; j < AREAS.length; j++) {
+        a = AREAS[j];
+        if (a.zone !== z) { continue; }
+        lock = areaOpen(a);
+        h += '<div class="area' + (lock ? " lock" : "") + (a.id === S.pos ? " on" : "") + '">';
+        h += '<div class="row" style="justify-content:space-between">' +
+          '<span class="an">' + esc(a.n) + "</span>" +
+          (lock ? '<span class="hint bad">' + esc(lock) + "</span>"
+            : '<button class="btn gh" data-a="go2" data-i="' + a.id + '">前往</button>') +
+          "</div></div>";
+      }
+    }
+    h += '<div class="row" style="margin-top:8px"><button class="btn" data-a="back">返回</button></div></div>';
+    return h;
+  }
+
+  /* ---------------- 搜证 ---------------- */
+  function doNode(id) {
+    var n = U.find(NODES, id);
+    if (!n || S.done[id]) { return; }
+    var cost = parseInt(n.ap, 10) || 1;
+    if (S.ap < cost) { toast("行动点不够了"); return; }
+
+    /* 条件节点：按策划书 6.x 的实际前置判定，不依赖不存在的 c4 字段 */
+    if (n.kind === "cond") {
+      if (id === "D1-05" && !S.flags.map) { toast("还差点什么：得先找到那张地图"); return; }
+      if (id === "C4-03" && !S.known.C27 && !S.flags.code0814 && !S.known.C19) {
+        /* 保险柜密码 0814 来自 B2-05；未掌握时提示，但不硬锁死（可暴力试出） */
+      }
+    }
+    /* 节点结算统一走引擎（WG.searchNode），真人与机器人同一套规则 */
+    var r = root.WG.searchNode(S, id);
+    if (!r.ok) {
+      if (r.why === "need-map") { toast("还差点什么：得先找到那张地图"); return; }
+      if (r.why === "no-ap") { toast("行动点不够了"); return; }
+      return;
+    }
+    root.WG.logEv(S, "me", "search", id, n.n);
+
+    var got = r.got || [], i;
+
+    persist();
+    render();
+
+    var box = '<div class="hd"><h1>' + esc(n.n) + "</h1>" +
+      '<span class="hint">' + esc(n.t) + "</span></div>";
+    box += '<div class="x" style="white-space:pre-wrap;font-size:13.5px">' + esc(n.a) + "</div>";
+    if (n.note) { box += '<p class="hint">' + esc(n.note) + "</p>"; }
+    if (got.length) {
+      box += '<p class="fl">得到线索</p>';
+      for (i = 0; i < got.length; i++) {
+        var c = U.find(CLUES, got[i]);
+        box += '<p class="sub">· <b>' + esc(got[i]) + "</b> " + esc(c ? c.n : "") + "</p>";
+      }
+    } else {
+      box += '<p class="hint">没有产出线索，但你知道了一些事。</p>';
+    }
+    showSheet(box, [["知道了", "closeMask"]]);
+  }
+
+  /* ---------------- 会议 ---------------- */
+  function viewMeet() {
+    var r = curRound(), i;
+    var says = meetSays(r);           /* 只生成一次，重绘不重复累加 */
+    var h = '<div class="card"><div class="hd"><h1>' + esc(phaseMeta(S.phase).n) + "</h1>" +
+      '<span class="clock" id="clock">--:--</span></div>';
+    h += '<div class="row">' + seatBar() + "</div></div>";
+
+    var push = null;
+    for (i = 0; i < PUSHES.length; i++) { if (PUSHES[i].p === r) { push = PUSHES[i]; } }
+    if (push) {
+      h += '<div class="card warnc"><div class="hd"><h1>系统推送</h1>' +
+        '<span class="hint">强制</span></div>';
+      h += '<p class="sub" style="font-size:14px;color:#e6cfc2">' + esc(push.x) + "</p>";
+      if (push.c) { h += '<p class="hint">据此可直接计入团队已知：' + esc(push.c) + "</p>"; }
+      h += "</div>";
+    }
+
+    h += '<div class="card"><div class="hd"><h1>陈述</h1><span class="hint">各 30 秒</span></div>';
+    for (i = 0; i < S.seats.length; i++) {
+      var s = S.seats[i];
+      var who = roleOf(s.role);
+      var line;
+      if (s.id === "p0") {
+        line = who ? who.lie : "（你）";
+      } else {
+        line = says[s.id] || botStatement(s.role, r);
+      }
+      h += '<div style="margin-bottom:8px"><span class="seat' + (s.id === "p0" ? " me" : "") + '">' +
+        esc(s.name) + (s.bot ? ' <span class="badge ai">AI</span>' : "") + "</span>";
+      h += '<p class="sub" style="margin:2px 0 0">' + esc(line) + "</p></div>";
+    }
+    h += "</div>";
+
+    /* 上墙 */
+    var heldIds = [], k;
+    for (k in S.known) { if (S.held[k]) { heldIds.push(k); } }
+    h += '<div class="card"><div class="hd"><h1>上墙</h1>' +
+      '<span class="hint">每场限 1 条，不可撤回</span></div>';
+    if (S.wall["m" + r]) {
+      h += '<p class="sub">你本场已经提交：<b>' + esc(S.wall["m" + r]) + "</b></p>";
+    } else if (!heldIds.length) {
+      h += '<p class="sub dim">你手上还没有可以提交的线索。</p>';
+    } else {
+      h += '<p class="sub">提交后全场可见，永久计入团队已知。</p><div class="row">';
+      for (i = 0; i < heldIds.length; i++) {
+        var cc = U.find(CLUES, heldIds[i]);
+        h += '<button class="btn gh" data-a="wall" data-i="' + heldIds[i] + '">' +
+          esc(heldIds[i]) + " " + esc(cc ? cc.n : "") + "</button>";
+      }
+      h += "</div>";
+    }
+    h += "</div>";
+
+    /* 质询 */
+    h += '<div class="card"><div class="hd"><h1>质询</h1>' +
+      '<span class="hint">每场每人对同一人一次</span></div>' + askPanel(r) + "</div>";
+
+    /* 会议三的码头 */
+    if (r === 3) {
+      h += '<div class="card warnc"><div class="hd"><h1>码头</h1>' +
+        '<span class="hint">会议三截止</span></div>';
+      if (S.pierBlocked) {
+        h += '<p class="sub">你已经封锁了码头。</p>';
+      } else {
+        h += '<p class="sub">不封锁码头，也没人把 C12 与 C22 一起提交，' +
+          '会议三之后就没有人能拦住那条船了。</p>' +
+          '<button class="btn" data-a="pier">封锁码头</button>';
+      }
+      h += '<p class="hint" style="margin-top:6px">提交 C12 与 C22 同样构成封锁。</p>';
+      if (S.known.C12 && S.known.C22 && !(S.submitted.C12 && S.submitted.C22)) {
+        h += '<button class="btn gh" data-a="ships">提交 C12 + C22</button>';
+      }
+      h += "</div>";
+    }
+
+    h += '<div class="card"><div class="row">' +
+      '<button class="btn pri" data-a="next">结束本场会议</button>' +
+      '<button class="btn gh" data-a="log">事件记录</button></div></div>';
+    return h;
+  }
+
+  function botStatement(roleId, round) {
+    var r = roleOf(roleId);
+    if (!r || !r.lies) { return "……"; }
+    if (round === 1) { return r.lies.t1; }
+    if (round === 2) { return r.lies.t2; }
+    if (round === 3) { return r.lies.saw; }
+    return r.lies.why;
+  }
+
+  function askPanel(round) {
+    var h = "", i, s;
+    h += '<p class="sub">问一个人一个“是或否”的问题。被问者必须回答，不能跳过。' +
+      '噩梦档需要你当面质询沈曼与顾维各一次。</p><div class="row">';
+    for (i = 0; i < S.seats.length; i++) {
+      s = S.seats[i];
+      if (s.id === "p0") { continue; }
+      var done = !!S.iq[s.role];
+      h += '<button class="btn' + (done ? " gh dis" : "") + '" data-a="ask" data-i="' + s.role +
+        '"' + (done ? " disabled" : "") + ">" + esc(roleName(s.role)) + (done ? " · 已问" : "") + "</button>";
+    }
+    h += "</div>";
+    return h;
+  }
+
+  function doAsk(roleId) {
+    var r = roleOf(roleId);
+    if (!r) { return; }
+    S.iq[roleId] = true;
+    root.WG.logEv(S, "me", "ask", roleId, "yesno");
+    persist();
+    var box = '<div class="hd"><h1>你问 ' + esc(r.name) + "</h1></div>";
+    box += '<p class="sub">“那天晚上的事，你还有什么没说？”</p>';
+    box += '<p class="quote">' + esc(r.lies.rel) + "</p>";
+    box += '<p class="hint">对方只答了是或否，加一句解释。你要自己判断这句解释站不站得住。</p>';
+    render();
+    showSheet(box, [["记下了", "closeMask"]]);
+  }
+
+  function doWall(id) {
+    var r = curRound();
+    if (S.wall["m" + r]) { return; }
+    S.wall["m" + r] = id;
+    root.WG.addKnown(S, id, "wall");
+    var i;
+    for (i = 0; i < S.seats.length; i++) { S.seats[i].online = true; }
+    root.WG.logEv(S, "me", "wall", id, "meeting" + r);
+    persist();
+    render();
+    var c = U.find(CLUES, id);
+    showSheet('<div class="hd"><h1>已上墙</h1></div><p class="sub"><b>' + esc(id) + "</b> " +
+      esc(c ? c.n : "") + " 现在全场可见。</p>", [["继续", "closeMask"]]);
+  }
+
+  /* ---------------- 走廊 ---------------- */
+  function viewHall() {
+    var h = '<div class="card"><div class="hd"><h1>走廊时间</h1>' +
+      '<span class="hint">一对一交易</span></div>';
+    h += '<p class="sub">90 秒。这里说的话不进入会议记录，但会改变结局。</p></div>';
+
+    h += '<div class="card"><div class="hd"><h1>与沈曼私下谈</h1></div>';
+    if (S.traded) {
+      h += '<p class="sub">你已经和沈曼达成了交易：' + esc(S.tradeWith || "沉默") + "</p>" +
+        '<p class="hint">交易一旦成立，只要 C16 与 C20 都不上墙，结局就会走向沉默。</p>';
+    } else {
+      h += '<p class="sub">她提出：只要没人把阁楼的事摊开，她可以保证这栋楼继续开门。</p>' +
+        '<button class="btn warnc" data-a="trade">接受这笔交易</button>';
+    }
+    h += "</div>";
+
+    var held = [], k, i;
+    for (k in S.held) { if (k.indexOf("_src") < 0) { held.push(k); } }
+    h += '<div class="card"><div class="hd"><h1>交出一条线索</h1>' +
+      '<span class="hint">换一次情报</span></div>';
+    if (!held.length) { h += '<p class="sub dim">你手上没有线索。</p>'; }
+    else {
+      h += '<div class="row">';
+      for (i = 0; i < held.length; i++) {
+        if (S.held[held[i] + "_given"]) { continue; }
+        h += '<button class="btn gh" data-a="give" data-i="' + held[i] + '">' + esc(held[i]) + "</button>";
+      }
+      h += "</div>";
+    }
+    h += "</div>";
+
+    h += '<div class="card"><div class="row"><button class="btn pri" data-a="next">进入下一段</button>' +
+      '<button class="btn gh" data-a="log">事件记录</button></div></div>';
+    return h;
+  }
+
+  function doGive(id) {
+    S.held[id + "_given"] = true;
+    root.WG.logEv(S, "me", "give", id, "hall");
+    persist();
+    render();
+    showSheet('<div class="hd"><h1>你交出了 ' + esc(id) + "</h1></div>" +
+      '<p class="sub">对方答应了在下一场会议上替你说一句话。' +
+      '他也可以反悔，并当众说出你私下给过他东西。</p>', [["知道了", "closeMask"]]);
+  }
+
+  /* ---------------- 终局 ---------------- */
+  function viewFinal() {
+    var h = '<div class="card"><div class="hd"><h1>终局指认</h1>' +
+      '<span class="clock" id="clock">--:--</span></div>';
+    h += '<p class="sub">指认 3 分钟，陈述 3 分钟，系统判定，然后你还要选一次立场。' +
+      '立场不显示个人归属，但它决定结局。</p></div>';
+
+    h += '<div class="card"><div class="hd"><h1>一、你指认谁</h1></div>';
+    h += '<p class="sub">可以弃权，但弃权等于放弃指认。</p><div class="row">';
+    var i, s;
+    for (i = 0; i < S.seats.length; i++) {
+      s = S.seats[i];
+      h += '<button class="btn' + (S.accused === s.role ? " pri" : " gh") + '" data-a="accuse" data-i="' +
+        s.role + '">' + esc(roleName(s.role)) + "</button>";
+    }
+    h += '<button class="btn gh" data-a="accuse" data-i="">弃权</button></div></div>';
+
+    if (S.diff === "nightmare") {
+      h += '<div class="card"><div class="hd"><h1>二、噩梦档：那一击是谁</h1></div>';
+      h += '<p class="sub">你已经确认下药的人是顾维。那么，真正打死他的人是谁？</p>';
+      h += '<div class="row"><button class="btn' + (S.answeredDrug ? " pri" : " gh") +
+        '" data-a="drug">下药者不是击杀者</button>' +
+        '<button class="btn gh" data-a="drug">就是下药的人</button></div></div>';
+    } else {
+      h += '<div class="card"><div class="hd"><h1>二、陈述</h1></div>' +
+        '<p class="sub">三分钟。把你手上的链条说清楚，系统按团队已知计算，不按你说了什么。</p></div>';
+    }
+
+    h += '<div class="card"><div class="hd"><h1>三、立场</h1></div>';
+    h += '<p class="sub">指认成立之后，你还要决定要不要把整栋楼一起掀开。</p><div class="row">';
+    h += '<button class="btn' + (S.stance === "open" ? " pri" : " gh") + '" data-a="stance" data-i="open">' +
+      "公开阁楼：连旧案一起摊开</button>";
+    h += '<button class="btn' + (S.stance === "kill" ? " pri" : " gh") + '" data-a="stance" data-i="kill">' +
+      "只公开凶杀：旧案仍然是意外</button>";
+    h += "</div></div>";
+
+    h += '<div class="card"><div class="row">' +
+      '<button class="btn pri" data-a="verdict">提交判定</button>' +
+      '<button class="btn gh" data-a="clues">团队已知</button></div>' +
+      '<p class="hint">提交后不可修改。</p></div>';
+    return h;
+  }
+
+  function doVerdict() {
+    var res = root.WG.judge({
+      known: S.known, diff: S.diff, players: S.players,
+      accused: S.accused, stance: S.stance,
+      submitted: S.submitted, traded: S.traded,
+      pierBlocked: S.pierBlocked, iq: S.iq, answeredDrug: S.answeredDrug
+    });
+    S.result = res;
+    S.phase = "ending";
+    view = "ending";                 /* 视图必须切到结局，否则停在指认页 */
+    S.endedAt = new Date().toISOString();
+    root.WG.logEv(S, "system", "judge", res.ending, res.ok ? "ok" : "fail");
+    persist();
+    stopTimer();
+    render();
+  }
+
+  /* ---------------- 结局 ---------------- */
+  function viewEnding() {
+    var res = S.result || { ending: "E3", ok: false, missing: [] };
+    var e = ENDINGS[res.ending];
+    var h = '<div class="card"><div class="end-big">' + esc(e.n) + "</div>";
+    h += '<p class="sub" style="text-align:center">' + esc(res.ending) + " · " + esc(e.c) + "</p>";
+    h += '<p class="sub" style="margin-top:12px">' + esc(e.r) + "</p></div>";
+
+    h += '<div class="card"><div class="hd"><h1>判定回执</h1>' +
+      '<span class="hint">' + esc(S.diff) + " · " + S.players + " 人</span></div>";
+    var ch = res.chains || {};
+    var rows = [
+      ["凶手链", ch.killer], ["动机链", ch.motive], ["旧案链", ch.old],
+      ["时间链", ch.time], ["声纹归属", ch.voice], ["当面质询", ch.iq], ["终局问答", ch.drug]
+    ];
+    var i;
+    for (i = 0; i < rows.length; i++) {
+      var v = rows[i][1];
+      if (v === undefined) { continue; }
+      h += '<div class="kv"><span>' + rows[i][0] + '</span><span class="' +
+        (v ? "ok" : "no") + '">' + (v ? "成立" : "不成立") + "</span></div>";
+    }
+    h += "</div>";
+
+    if (res.missing && res.missing.length) {
+      h += '<div class="card"><div class="hd"><h1>你错过了什么</h1></div>';
+      for (i = 0; i < res.missing.length && i < 3; i++) {
+        h += '<p class="sub">· ' + esc(res.missing[i].tag) + " 缺 <b>" +
+          esc(res.missing[i].want) + "</b></p>";
+      }
+      h += "</div>";
+    }
+
+    /* 9.x 复盘：AI 席位动作单列，与真人动作分开 */
+    if (S.botActions && S.botActions.length) {
+      h += '<div class="card"><div class="hd"><h1>AI 席位动作</h1>' +
+        '<span class="hint">' + S.botActions.length + ' 次</span></div>';
+      h += '<p class="sub">这些是 AI 补位自己翻的节点，不计入你的行动点，也不直接进团队已知——' +
+        '只有上了墙的才算。</p>';
+      var bi, ba;
+      for (bi = 0; bi < S.botActions.length && bi < 24; bi++) {
+        ba = S.botActions[bi];
+        h += '<div class="kv"><span>' + esc(seatName(ba.seat)) + ' · 第 ' + ba.round +
+          ' 轮 · ' + esc(ba.node) + '</span><span class="sub">' +
+          esc((ba.got && ba.got.length) ? ba.got.join(" ") : "无产出") + "</span></div>";
+      }
+      if (S.botActions.length > 24) {
+        h += '<p class="hint">其余 ' + (S.botActions.length - 24) + " 条见导出 JSON。</p>";
+      }
+      h += "</div>";
+    }
+
+    /* 三条真实未用线索 */
+    h += '<div class="card"><div class="hd"><h1>复盘：三条没人用上的线索</h1></div>';
+    var unused = [], k;
+    for (k in S.known) {
+      if (k.indexOf("_") >= 0 || k === "S01") { continue; }
+      if (S.wall["m1"] === k) { continue; }
+    }
+    var cand = ["C23", "C20", "S01", "C19", "C18", "C17", "C24", "C21", "C12"];
+    for (i = 0; i < cand.length; i++) {
+      if (!S.known[cand[i]] && unused.length < 3) {
+        var cx = U.find(CLUES, cand[i]);
+        unused.push(cand[i] + " " + (cx ? cx.n : ""));
+      }
+    }
+    if (!unused.length) { h += '<p class="sub dim">这一局你几乎把所有东西都翻出来了。</p>'; }
+    for (i = 0; i < unused.length; i++) { h += '<p class="sub">· ' + esc(unused[i]) + "</p>"; }
+    h += "</div>";
+
+    h += '<div class="card"><div class="row">' +
+      '<button class="btn pri" data-a="export">导出本局 JSON</button>' +
+      '<button class="btn" data-a="again">再开一局</button>' +
+      '<button class="btn gh" data-a="home">回到标题</button></div>' +
+      '<p class="hint">导出内容包含事件日志（t、actor、action、target、result），不含任何个人信息。</p></div>';
+    return h;
+  }
+
+  function doExport() {
+    var data = {
+      version: VERSION, sessionId: S.sessionId,
+      players: S.players, diff: S.diff, myRole: S.myRole,
+      started: S.started, endedAt: S.endedAt,
+      ending: S.result ? S.result.ending : "",
+      botLv: S.botLv, botActions: S.botActions || [],
+      known: S.known, wall: S.wall, submitted: S.submitted,
+      log: S.log
+    };
+    var txt = JSON.stringify(data, null, 2);
+    try {
+      var blob = new Blob([txt], { type: "application/json" });
+      var a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "wugang-" + S.sessionId + ".json";
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      toast("已导出");
+    } catch (err) {
+      showSheet('<div class="hd"><h1>导出失败</h1></div><p class="sub">' +
+        "这台设备不支持直接下载。你可以手动复制下面的内容。</p>" +
+        '<textarea style="width:100%;height:180px;background:#0e171a;color:#bcd;border:1px solid #2a4149;' +
+        'border-radius:6px;font-size:11px">' + esc(txt) + "</textarea>",
+        [["关闭", "closeMask"]]);
+    }
+  }
+
+  /* ---------------- 线索 / 日志 / 帮助 ---------------- */
+  function viewClues() {
+    var h = '<div class="card"><div class="hd"><h1>团队已知</h1>' +
+      '<span class="hint">' + U.count(S.known) + " / 24</span></div>";
+    h += '<p class="sub">判定只看这一栏：持有 + 上墙 + 推知。</p></div>';
+    var i, c, k;
+    h += '<div class="card">';
+    for (i = 1; i <= 24; i++) {
+      k = "C" + (i < 10 ? "0" : "") + i;
+      c = U.find(CLUES, k);
+      var own = !!S.known[k];
+      h += '<div class="node' + (own ? "" : " done") + '"><div class="t">' + esc(k) +
+        (own ? "" : '<span class="tag">未知</span>') + "</div>";
+      h += '<div class="x">' + esc(own ? (c ? c.n : "") : "还没人拿到这条线索") + "</div>";
+      if (own && c) { h += '<div class="hint">指向：' + esc(c.to) + "</div>"; }
+      h += "</div>";
+    }
+    if (S.known.S01) {
+      h += '<div class="node"><div class="t">S01<span class="tag">声纹样本</span></div>' +
+        '<div class="x">三年前那句“把门锁上”，周德海的声音。</div></div>';
+    }
+    h += "</div>";
+    h += '<div class="card"><div class="row"><button class="btn" data-a="back">返回</button></div></div>';
+    return h;
+  }
+
+  function viewLog() {
+    var h = '<div class="card"><div class="hd"><h1>事件记录</h1>' +
+      '<span class="hint">' + S.log.length + " 条</span></div><div class=\"log\">";
+    var i, e;
+    for (i = Math.max(0, S.log.length - 60); i < S.log.length; i++) {
+      e = S.log[i];
+      h += "<p>" + esc(e.actor) + " · " + esc(e.action) +
+        (e.target ? " → " + esc(e.target) : "") +
+        (e.result ? " <span class=\"dim\">" + esc(e.result) + "</span>" : "") + "</p>";
+    }
+    h += "</div></div>";
+    h += '<div class="card"><div class="row"><button class="btn" data-a="back">返回</button></div></div>';
+    return h;
+  }
+
+  function viewHelp() {
+    var h = '<div class="card"><div class="hd"><h1>规则</h1></div>';
+    h += '<p class="fl">动作点数</p><p class="sub">每人每轮 5 点，轮初重置，不累积、不转赠。' +
+      "八人一局共 160 点，而 120 个对象总需求约 170 点——设计上就注定有约 10% 的东西没人碰。</p>";
+    h += '<p class="fl">三种证据状态</p><p class="sub">持有：只有你和交易对象看得见。' +
+      "上墙：会议中提交，全场永久可见。推知：会上公开推导，系统确认后计入团队已知。</p>";
+    h += '<p class="fl">判定</p><p class="sub">判定按团队已知计算，不按你说了什么。' +
+      "所以拿到了却不上墙，等于没拿到。</p>";
+    h += '<p class="fl">难度</p>';
+    var i;
+    for (i = 0; i < LEVELS.length; i++) {
+      h += '<p class="sub">· <b>' + esc(LEVELS[i].n) + "</b>：" + esc(LEVELS[i].d) + "</p>";
+    }
+    h += '<p class="fl">结局</p>';
+    var ek = ["E1", "E2", "E3", "E4", "E5"];
+    for (i = 0; i < ek.length; i++) {
+      h += '<p class="sub">· <b>' + esc(ENDINGS[ek[i]].n) + "</b>（" + esc(ek[i]) + "）：" +
+        esc(ENDINGS[ek[i]].c) + "</p>";
+    }
+    h += "</div>";
+    h += '<div class="card"><div class="row"><button class="btn" data-a="back">返回</button></div></div>';
+    return h;
+  }
+
+  function viewAbout() {
+    var h = '<div class="card"><div class="hd"><h1>关于</h1></div>';
+    h += '<p class="sub">《雾港旅馆》是一款无主持人、手机即开的空间推理游戏。' +
+      "本页面是单文件实现，全部逻辑、样式、数据都在这一份 HTML 里，不请求任何外部资源。</p>";
+    h += '<p class="sub">版本 ' + esc(VERSION) + " · " + esc(VERSION_DATE) + "</p>";
+    h += '<p class="hint">存档保存在这台设备的浏览器里，不会上传。清除浏览器数据会一并清掉存档。</p>';
+    h += '<p class="fl">内容提示</p><p class="sub">本作涉及拘禁、集体沉默与"一个人被反复抹掉"。' +
+      "如果你是在团建等弱关系场合开局，建议先说明内容强度。</p>";
+    h += "</div>";
+    h += '<div class="card"><div class="row"><button class="btn" data-a="back">返回</button></div></div>';
+    return h;
+  }
+
+  /* ---------------- 教程（独立沙盒） ---------------- */
+  var T = null;
+
+  function viewTut() {
+    if (!T) {
+      var h = '<div class="card"><div class="hd"><h1>' + esc(TUT.title) + "</h1></div>";
+      h += '<p class="sub">' + esc(TUT.sub) + "</p>";
+      h += '<p class="hint">三个房间、四条线索、一次指认。约 5 分钟。</p>';
+      h += '<div class="row" style="margin-top:10px">' +
+        '<button class="btn pri" data-a="tutgo">开始教程</button>' +
+        '<button class="btn gh" data-a="home">返回</button></div></div>';
+      return h;
+    }
+    var i, n, h2 = '<div class="card"><div class="hd"><h1>教程</h1>' +
+      '<span class="hint">已得 ' + T.got.length + " / 4</span></div>";
+    h2 += '<p class="sub">把四条都翻出来，然后做一次指认。</p></div>';
+
+    h2 += '<div class="card"><div class="hd"><h1>这个房间</h1></div>';
+    for (i = 0; i < TUT.nodes.length; i++) {
+      n = TUT.nodes[i];
+      var got = T.done[n.i];
+      h2 += '<div class="node' + (got ? " done" : "") + '"><div class="t">' + esc(n.n) + "</div>";
+      h2 += '<div class="x">' + esc(got ? n.a : "还没看过") + "</div>";
+      if (!got) {
+        h2 += '<div class="row" style="margin-top:5px"><button class="btn" data-a="tutn" data-i="' +
+          n.i + '">查看</button></div>';
+      }
+      h2 += "</div>";
+    }
+    h2 += "</div>";
+
+    if (T.got.length >= 4) {
+      var q = TUT.ask;
+      h2 += '<div class="card"><div class="hd"><h1>指认</h1></div><p class="sub">' + esc(q.q) + "</p>";
+      for (i = 0; i < q.opts.length; i++) {
+        h2 += '<div class="row"><button class="btn" data-a="tutans" data-i="' + i + '">' +
+          esc(q.opts[i]) + "</button></div>";
+      }
+      h2 += "</div>";
+    }
+    h2 += '<div class="card"><div class="row"><button class="btn gh" data-a="home">退出教程</button></div></div>';
+    return h2;
+  }
+
+  /* ---------------- 弹层 ---------------- */
+  function showSheet(inner, btns) {
+    var m = document.createElement("div");
+    m.className = "mask";
+    m.id = "mask";
+    var h = '<div class="box">' + inner + '<div class="row" style="margin-top:12px">';
+    var i;
+    for (i = 0; i < btns.length; i++) {
+      h += '<button class="btn pri" data-a="' + btns[i][1] + '">' + esc(btns[i][0]) + "</button>";
+    }
+    h += "</div></div>";
+    m.innerHTML = h;
+    document.body.appendChild(m);
+  }
+  function closeMask() {
+    var m = $("#mask");
+    if (m) { m.parentNode.removeChild(m); }
+  }
+  function toast(msg) {
+    var d = document.createElement("div");
+    d.style.cssText = "position:fixed;left:50%;bottom:76px;transform:translateX(-50%);" +
+      "background:#1d3238;color:#d6ecef;padding:8px 16px;border-radius:18px;font-size:13px;z-index:80;" +
+      "border:1px solid #2f4f57;max-width:80%;text-align:center";
+    d.textContent = msg;
+    document.body.appendChild(d);
+    setTimeout(function () { if (d.parentNode) { d.parentNode.removeChild(d); } }, 1800);
+  }
+
+  /* ---------------- 主渲染 ---------------- */
+  function render() {
+    var app = $("#app");
+    if (!app) { return; }
+    var h = "";
+
+    if (view === "title") {
+      h = viewTitle();
+    } else if (view === "setup") {
+      h = viewSetup();
+    } else if (view === "help") {
+      h = viewHelp();
+    } else if (view === "about") {
+      h = viewAbout();
+    } else if (view === "tut") {
+      h = viewTut();
+    } else if (!S) {
+      h = viewTitle();
+    } else if (view === "brief") {
+      h = viewBrief();
+    } else if (view === "explore") {
+      h = viewExplore();
+    } else if (view === "map") {
+      h = viewMap();
+    } else if (view === "meet") {
+      h = viewMeet();
+    } else if (view === "hall") {
+      h = viewHall();
+    } else if (view === "final") {
+      h = viewFinal();
+    } else if (view === "ending") {
+      h = viewEnding();
+    } else if (view === "clues") {
+      h = viewClues();
+    } else if (view === "log") {
+      h = viewLog();
+    } else {
+      h = viewTitle();
+    }
+    app.innerHTML = h;
+    root.WG.state = S;      /* 只读出口：selftest / E2E 读当前局状态用 */
+    paintClock();
+  }
+
+  /* ---------------- 点击委托 ---------------- */
+  function bind() {
+    document.addEventListener("click", function (ev) {
+      var t = ev.target;
+      var el = t;
+      while (el && el !== document.body) {
+        if (el.getAttribute && el.getAttribute("data-a")) { break; }
+        el = el.parentNode;
+      }
+      if (!el || el === document.body || !el.getAttribute) { return; }
+      var a = el.getAttribute("data-a");
+      var id = el.getAttribute("data-i") || "";
+      var f = el.getAttribute("data-f") || "";
+      if (f) { return; }
+      handle(a, id, el);
+    }, true);
+
+    document.addEventListener("change", function (ev) {
+      var el = ev.target;
+      if (!el.getAttribute || !el.getAttribute("data-f")) { return; }
+      var f = el.getAttribute("data-f");
+      if (f === "role" && T) { return; }
+      if (S || view === "setup") {
+        if (!window.__setup) { window.__setup = { role: "lin", players: 8, diff: "casual", bots: 7, botLv: 2 }; }
+        window.__setup[f] = (f === "role" || f === "diff") ? el.value : parseInt(el.value, 10);
+      }
+    }, true);
+  }
+
+  function handle(a, id, el) {
+    if (a === "closeMask") { closeMask(); return; }
+    if (a === "newgame") { view = "setup"; window.__setup = { role: "lin", players: 8, diff: "casual", bots: 7, botLv: 2 }; render(); return; }
+    /* 遮罩里的按钮（如教程“回到标题”）不会自己消失，回标题前必须清掉，
+       否则残留遮罩会盖住标题页，看起来像白屏/点不动。 */
+    if (a === "home") { closeMask(); stopTimer(); stopBots(); view = "title"; T = null; render(); return; }
+    if (a === "help") { view = "help"; render(); return; }
+    if (a === "about") { view = "about"; render(); return; }
+    if (a === "back") { view = curView(); render(); return; }
+
+    if (a === "resume") {
+      root.WG.save.loadMain().then(function (st) {
+        if (st) { S = st; view = phaseMeta(st.phase).v; startTimer(); pumpBots(); render(); }
+        else { toast("这台设备上没有存档"); }
+      });
+      return;
+    }
+
+    if (a === "tut") { view = "tut"; render(); return; }
+    if (a === "tutgo") {
+      T = { done: {}, got: [] };
+      render();
+      return;
+    }
+    if (a === "tutn") {
+      var ti = U.find(TUT.nodes, id);
+      if (!ti || T.done[id]) { return; }
+      T.done[id] = true;
+      T.got.push(ti.c);
+      root.WG.save.tut(T);
+      render();
+      showSheet('<div class="hd"><h1>' + esc(ti.n) + "</h1></div><p class=\"sub\">" +
+        esc(ti.a) + "</p>", [["知道了", "closeMask"]]);
+      return;
+    }
+    if (a === "tutans") {
+      var pick = parseInt(id, 10);
+      var right = pick === TUT.ans;
+      showSheet('<div class="hd"><h1>' + (right ? "对了" : "不对") + "</h1></div>" +
+        '<p class="sub">' + esc(TUT.why) + "</p>" +
+        '<p class="hint">教程到这儿就结束了。它不会写进你的正片存档，' +
+        "主存档的内容哈希不会因为跑教程而变化。</p>",
+        [["回到标题", "home"]]);
+      T = null;
+      return;
+    }
+
+    if (a === "start") {
+      var o = window.__setup || { role: "lin", players: 8, diff: "casual", bots: 7, botLv: 2 };
+      S = root.WG.newState(o);
+      S.botLv = parseInt(o.botLv, 10) || (root.WG.bots ? root.WG.bots.LV_DEFAULT : 2);
+      root.WG.bots.init(S);
+      view = "brief";
+      persist();
+      startTimer();
+      render();
+      return;
+    }
+
+    if (!S) { return; }
+
+    if (a === "go") {
+      S.phase = "explore1"; S.round = 1; S.ap = root.WG.AP;
+      S.apMax = root.WG.AP;
+      view = "explore";
+      root.WG.logEv(S, "system", "phase", "explore1", "");
+      queueBots(1);
+      persist(); startTimer(); render(); return;
+    }
+    if (a === "node") { doNode(id); return; }
+    if (a === "map") { view = "map"; render(); return; }
+    if (a === "go2") {
+      var ar = U.find(AREAS, id);
+      if (!ar) { return; }
+      var lock = areaOpen(ar);
+      if (lock) { toast(lock); return; }
+      S.pos = id;
+      root.WG.logEv(S, "me", "move", id, "");
+      persist();
+      view = "explore";
+      render();
+      return;
+    }
+    if (a === "clues") { view = "clues"; render(); return; }
+    if (a === "log") { view = "log"; render(); return; }
+    if (a === "skip") { stopBots(); advance(); return; }
+    if (a === "next") { advance(); return; }
+
+    if (a === "wall") { doWall(id); return; }
+    if (a === "ask") { doAsk(id); return; }
+
+    if (a === "trade") {
+      S.traded = true;
+      S.tradeWith = "沉默";
+      root.WG.logEv(S, "me", "trade", "shen", "accept");
+      persist();
+      render();
+      showSheet('<div class="hd"><h1>交易成立</h1></div>' +
+        '<p class="sub">沈曼把手放在桌上，没有点头，也没有摇头。' +
+        "从这一刻起，只要没人把 C16 和 C20 同时摊到墙上，这栋楼就会照常开门。</p>",
+        [["知道了", "closeMask"]]);
+      return;
+    }
+    if (a === "give") { doGive(id); return; }
+
+    if (a === "pier") {
+      S.pierBlocked = true;
+      root.WG.logEv(S, "me", "pier", "blocked", "");
+      persist();
+      render();
+      toast("码头已封锁");
+      return;
+    }
+    if (a === "ships") {
+      S.submitted.C12 = true;
+      S.submitted.C22 = true;
+      root.WG.addKnown(S, "C12", "submit");
+      root.WG.addKnown(S, "C22", "submit");
+      root.WG.logEv(S, "me", "submit", "C12+C22", "pier");
+      persist();
+      render();
+      toast("C12 与 C22 已提交，视同封锁码头");
+      return;
+    }
+
+    if (a === "accuse") { S.accused = id; persist(); render(); return; }
+    if (a === "stance") { S.stance = id; persist(); render(); return; }
+    if (a === "drug") {
+      if (el && el.textContent.indexOf("不是") >= 0) { S.answeredDrug = true; }
+      else { S.answeredDrug = false; }
+      persist();
+      render();
+      return;
+    }
+    if (a === "verdict") { doVerdict(); return; }
+    if (a === "export") { doExport(); return; }
+    if (a === "again") { stopTimer(); stopBots(); S = null; view = "setup"; window.__setup = { role: "lin", players: 8, diff: "casual", bots: 7, botLv: 2 }; render(); return; }
+  }
+
+  function curView() {
+    if (!S) { return "title"; }
+    return phaseMeta(S.phase).v;
+  }
+
+  /* ---------------- 启动 ---------------- */
+  function boot() {
+    try {
+      var st = document.createElement("style");
+      st.type = "text/css";
+      st.appendChild(document.createTextNode(CSS));
+      document.head.appendChild(st);
+      bind();
+      render();
+    } catch (e) {
+      fail(e && e.message ? e.message : "启动失败");
+    }
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", boot);
+  } else {
+    boot();
+  }
+})(window);
+
+</script>
+</body>
+</html>
