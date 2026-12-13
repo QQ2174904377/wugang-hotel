@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="version" content="3.2.0">
+<meta name="version" content="3.3.0">
 <meta name="format-detection" content="telephone=no">
 <meta name="theme-color" content="#0d1417">
 <meta name="description" content="雾港旅馆 —— 8 人 92 分钟近海旅馆推理局，单页可玩。">
@@ -169,9 +169,9 @@ var CSS = [
 
 </script>
 <script>
-var VERSION="3.2.0";
+var VERSION="3.3.0";
 var AP_PER_ROUND=5;
-var VERSION_DATE="2026-12-12";
+var VERSION_DATE="2026-12-13";
 
 var AREAS=[
 {id:"A1",n:"大堂",zone:"A",req:"",gate:"",smell:"潮湿羊毛、蜡",snd:"挂钟不走的寂静，雨打天窗",tmp:"冷，穿堂风",pub:1},
@@ -1676,7 +1676,8 @@ why:"鞋分在门内外、鞋底是湿泥、门缝被塞了纸条——三条都
       '<button class="btn gh" data-a="net">局域网联机</button></div>' +
       '<p class="hint" style="margin-top:12px">教程是独立沙盒，不会影响你的正片存档。' +
       '建议第一次先跑教程，约 5 分钟。</p>' +
-      '<p class="hint">联机不需要服务器、也不连外网：房主开房后双方手工交换一次码即可直连。' +
+      '<p class="hint">联机：房主开房拿到 6 位房间号，朋友在同一链接里输号即可进房，身份随机分配。' +
+      '找房间借一个公开中转转发握手信息，连上后对局数据在两台设备之间直连。' +
       '单机模式则完全不产生任何网络请求。</p></div>';
     return h;
   }
@@ -2524,13 +2525,47 @@ why:"鞋分在门内外、鞋底是湿泥、门缝被塞了纸条——三条都
     }
     if (a === "nethostgo") {
       if (!root.WGNetGame) { return; }
-      var hn = $("hostname"), hr = $("hostrole");
+      var hn = $("#hostname");
       var o2 = window.__setup || {};
       root.WGNetGame.startHost(
         hn && hn.value ? hn.value : "房主",
-        hr && hr.value ? hr.value : (o2.role || "lin"),
         o2.diff || "casual",
         o2.bots === undefined ? 7 : o2.bots);
+      return;
+    }
+    if (a === "netnewcode") {
+      if (!root.WGNetGame) { return; }
+      root.WGNetGame.newCode();
+      return;
+    }
+    if (a === "netcopy2") {
+      if (!root.WGNetGame) { return; }
+      var rcode = root.WGNetGame.room();
+      if (window.navigator && window.navigator.clipboard && window.navigator.clipboard.writeText) {
+        window.navigator.clipboard.writeText(rcode);
+        toast("房间号已复制：" + rcode);
+      } else {
+        toast("房间号：" + rcode + "（长按选中复制）");
+      }
+      return;
+    }
+    if (a === "netmanual") {
+      if (!root.WGNetGame) { return; }
+      root.WGNetGame.manualOpen();
+      return;
+    }
+    if (a === "netmhost") {
+      if (!root.WGNetGame) { return; }
+      var mh = $("#hostname"), mo = window.__setup || {};
+      root.WGNetGame.manualHost(
+        mh && mh.value ? mh.value : "房主",
+        mo.diff || "casual",
+        mo.bots === undefined ? 7 : mo.bots);
+      return;
+    }
+    if (a === "netmjoin") {
+      if (!root.WGNetGame) { return; }
+      root.WGNetGame.manualJoin();
       return;
     }
     if (a === "netnew") {
@@ -2540,16 +2575,22 @@ why:"鞋分在门内外、鞋底是湿泥、门缝被塞了纸条——三条都
     }
     if (a === "netanswer") {
       if (!root.WGNetGame) { return; }
-      var ac = $("anscode");
+      var ac = $("#anscode");
       root.WGNetGame.submitAnswer(ac ? ac.value.replace(/\s+/g, "") : "");
       return;
     }
     if (a === "netgo") {
       if (!root.WGNetGame) { return; }
-      var jc = $("joincode"), jn = $("joinname"), jr = $("joinrole");
+      var rc = $("#roomcode"), jn = $("#joinname");
       if (jn) { root.WGNetGame.setJoinName(jn.value); }
-      if (jr) { root.WGNetGame.setJoinRole(jr.value); }
-      root.WGNetGame.submitInvite(jc ? jc.value.replace(/\s+/g, "") : "");
+      root.WGNetGame.joinRoom(rc ? rc.value : "", jn ? jn.value : "");
+      return;
+    }
+    if (a === "netgo2") {
+      if (!root.WGNetGame) { return; }
+      var jc2 = $("#joincode"), jn2 = $("#joinname");
+      if (jn2) { root.WGNetGame.setJoinName(jn2.value); }
+      root.WGNetGame.submitInvite(jc2 ? jc2.value.replace(/\s+/g, "") : "");
       return;
     }
     if (a === "netstart") {
@@ -2565,7 +2606,7 @@ why:"鞋分在门内外、鞋底是湿泥、门缝被塞了纸条——三条都
     if (a === "netcopy") {
       /* 手机浏览器不保证 execCommand 成功，先保证"选中"这件事一定发生：
          用户长按/点一下就只剩复制。 */
-      var ta = $(id);
+      var ta = $("[id=\"" + id + "\"]");
       if (ta && ta.select) { ta.select(); }
       if (ta && ta.setSelectionRange) { try { ta.setSelectionRange(0, 99999); } catch (e2) {} }
       toast("已全选，长按复制");
@@ -2995,13 +3036,171 @@ why:"鞋分在门内外、鞋底是湿泥、门缝被塞了纸条——三条都
     links = [];
     pending = null;
     role = "none";
+    guests = {};
+    /* handlers 必须一起清：startGuest 与 joinRoom 各自 on("open") 一次，
+       不清就会累积成多个回调，同一条连接被当成两个玩家敲两次门。 */
+    handlers = {};
+    sigStop();
+  }
+
+  /* ---------------- 房间号信令（公共中转，只在联机模式启用） ----------------
+     WebRTC 无法凭一个号码自己找到对端，必须先交换一次 SDP。这里用 ntfy.sh
+     的公开 topic 承担这一步：房主生成 6 位房间号 -> 双方订阅同一 topic ->
+     互换 offer/answer -> 建立 DataChannel。之后所有对局消息都走两台设备直连，
+     中转只承载几百字节的握手信息。单机模式不会执行到这段代码。 */
+  var SIG = "https://ntfy.sh/";
+  var sigES = null, sigTopic = "", sigRoom = "";
+  var guests = {};
+  var myGid = "";
+  var gidSeed = 0;
+
+  function rnd(n) {
+    var s = "", a = "abcdefghijkmnpqrstuvwxyz23456789", i;
+    gidSeed = (gidSeed + 1) % 97;
+    for (i = 0; i < n; i++) { s += a.charAt(Math.floor(Math.random() * a.length)); }
+    return s + gidSeed;
+  }
+  function roomTopic(room) {
+    return "wghotel2" + String(room || "").replace(/[^0-9a-zA-Z]/g, "");
+  }
+  function sigStop() {
+    if (sigES) { try { sigES.close(); } catch (e) {} }
+    sigES = null; sigTopic = "";
+  }
+  function sigStart(room, fn) {
+    sigStop();
+    sigRoom = String(room || "");
+    sigTopic = roomTopic(room);
+    /* since 挡掉历史缓存：ntfy 会把 topic 里近期的旧消息重放一遍，
+       重放会让房主收到上一局的敲门、或者让玩家收到别人的 offer。 */
+    var since = Math.floor(new Date().getTime() / 1000) - 2;
+    var es = new root.EventSource(SIG + sigTopic + "/sse?since=" + since);
+    es.onmessage = function (ev) {
+      var d = null, m = null;
+      try { d = JSON.parse(ev.data); } catch (e1) { return; }
+      if (!d || d.event !== "message" || !d.message) { return; }
+      try { m = JSON.parse(d.message); } catch (e2) { return; }
+      if (!m || !m.t) { return; }
+      try { fn(m); } catch (e3) {}
+    };
+    sigES = es;
+  }
+  function sigSend(obj) {
+    if (!sigTopic) { return; }
+    try {
+      var x = new root.XMLHttpRequest();
+      x.open("POST", SIG + sigTopic, true);
+      x.setRequestHeader("Content-Type", "text/plain");
+      x.send(JSON.stringify(obj));
+    } catch (e) {}
+  }
+
+  /* --- 房主：开房，等人敲门 --- */
+  function hostOpen(room) {
+    role = "host";
+    guests = {};
+    sigStart(room, function (m) {
+      if (m.t === "hi") { offerTo(m.gid, m.name); return; }
+      if (m.t === "an") { answerFrom(m.gid, m.sdp); return; }
+    });
+  }
+
+  function offerTo(gid, name) {
+    gid = String(gid || "");
+    if (!gid) { return; }
+    var meta = guests[gid];
+    if (meta && !meta.fail) {
+      /* 重复敲门：玩家可能因为订阅晚了一步没收到上一条 offer，这里补发一次。
+         不补发的话，双方会互相等到超时，表现为"一直在转圈"。 */
+      if (meta.offer && !meta.ok) { sigSend({ t: "of", gid: gid, sdp: meta.offer }); }
+      return;
+    }
+    var pc = newPC();
+    meta = { pc: pc, dc: null, name: name || "玩家", ok: false, gid: gid, fail: false };
+    guests[gid] = meta;
+    var dc = pc.createDataChannel("wg", { ordered: true });
+    meta.dc = dc;
+    wire(dc, meta);
+    pc.onconnectionstatechange = function () {
+      if (pc.connectionState === "failed" || pc.connectionState === "closed") {
+        meta.ok = false; meta.fail = true;
+        emit("status", statusAll());
+      }
+    };
+    links.push(meta);
+    pc.createOffer().then(function (o) {
+      return pc.setLocalDescription(o);
+    }).then(function () {
+      waitIce(pc, function (sdp) {
+        meta.offer = pack(sdp);
+        sigSend({ t: "of", gid: gid, sdp: meta.offer });
+      });
+    })["catch"](function (e) { meta.fail = true; emit("error", "生成连接信息失败：" + e.message); });
+  }
+
+  function answerFrom(gid, code) {
+    var meta = guests[String(gid || "")];
+    if (!meta) { return; }
+    var sdp = unpack(code || "");
+    if (!sdp) { return; }
+    meta.pc.setRemoteDescription({ type: "answer", sdp: sdp })["catch"](function (e) {
+      emit("error", "连接失败：" + e.message);
+    });
+  }
+
+  /* --- 玩家：拿房间号找房主 --- */
+  function guestFind(room, name, cb) {
+    role = "guest";
+    myGid = rnd(6);
+    var fin = false, tries = 0, hb = null;
+    function end(msg) {
+      if (fin) { return; }
+      fin = true;
+      if (hb) { clearInterval(hb); }
+      if (msg) { cb(msg); }
+    }
+    sigStart(room, function (m) {
+      if (fin || m.t !== "of" || String(m.gid) !== myGid) { return; }
+      fin = true;
+      if (hb) { clearInterval(hb); }
+      var sdp = unpack(m.sdp || "");
+      if (!sdp) { cb("房主发来的连接信息坏了，让他重开一次房间"); return; }
+      var pc = newPC();
+      var meta = { pc: pc, dc: null, name: name || "玩家", ok: false };
+      links = [meta];
+      pc.ondatachannel = function (ev) { meta.dc = ev.channel; wire(ev.channel, meta); };
+      pc.onconnectionstatechange = function () {
+        if (pc.connectionState === "failed" || pc.connectionState === "closed") {
+          meta.ok = false;
+          emit("status", statusAll());
+        }
+      };
+      pc.setRemoteDescription({ type: "offer", sdp: sdp }).then(function () {
+        return pc.createAnswer();
+      }).then(function (a) {
+        return pc.setLocalDescription(a);
+      }).then(function () {
+        waitIce(pc, function (local) { sigSend({ t: "an", gid: myGid, sdp: pack(local) }); });
+      })["catch"](function (e) { cb("握手失败：" + e.message); });
+    });
+    function hi() { sigSend({ t: "hi", gid: myGid, name: name || "玩家" }); }
+    hi();
+    hb = setInterval(function () {
+      if (fin) { clearInterval(hb); return; }
+      tries++;
+      if (tries > 6) { end("没找到这个房间：核对房间号，或者让房主重开一次"); return; }
+      hi();
+    }, 2600);
+    setTimeout(function () { end("没找到这个房间：核对房间号，或者让房主重开一次"); }, 21000);
   }
 
   root.WGNet = {
     on: on, emit: emit, hostCreate: hostCreate, hostAccept: hostAccept,
     guestJoin: guestJoin, send: send, sendOne: sendOne, reset: reset, names: names,
     status: statusAll, role: function () { return role; },
-    pack: pack, unpack: unpack, links: function () { return links; }
+    pack: pack, unpack: unpack, links: function () { return links; },
+    hostOpen: hostOpen, guestFind: guestFind, roomTopic: roomTopic,
+    room: function () { return sigRoom; }
   };
 })(window);
 </script>
@@ -3025,12 +3224,14 @@ why:"鞋分在门内外、鞋底是湿泥、门缝被塞了纸条——三条都
   var answer = "";        /* 玩家回应码 */
   var pendingSeat = null; /* 房主：等待回应码的那条连接 */
   var joinName = "";
-  var joinRole = "";
   var errMsg = "";
   var leftMs = 0;
   var lastMsg = "";
   var hostTimer = null;
   var botTimer = null;
+  var roomCode = "";      /* 当前房间号（6 位数字） */
+  var manual = false;     /* 是否走断网备用的手工握手码 */
+  var assigned = {};      /* 已派出去的身份：sid -> role，重建房间时保持不变 */
 
   var CARRY = { lin: ["C06"], xu: ["C13", "C15"], luo: ["C14"] };
   var DROP6 = ["xu", "luo"], DROP7 = ["luo"];
@@ -3057,7 +3258,7 @@ why:"鞋分在门内外、鞋底是湿泥、门缝被塞了纸条——三条都
     /* newState 会把"我"的随身线索直接写进全局 known/held（单机里"我"就是唯一真人，
        这是对的）。联机里它只代表房主一个人，必须立刻把这三样清空，
        随身线索只留在 seatHeld[sid] 里，否则其他玩家开局就能看到房主的私密线索。 */
-    var st = root.WG.newState({ role: people[0].role, players: players, diff: opt.diff || "casual", bots: players - people.length });
+    var st = root.WG.newState({ role: people[0].role || "lin", players: players, diff: opt.diff || "casual", bots: players - people.length });
     st.known = {};
     st.held = {};
     st.done = {};
@@ -3075,7 +3276,7 @@ why:"鞋分在门内外、鞋底是湿泥、门缝被塞了纸条——三条都
     for (i = 0; i < people.length; i++) {
       var rr = people[i].role;
       if (!inPool(pool, rr) || used[rr]) {
-        rr = firstFree(pool, used);
+        rr = randFree(pool, used);
       }
       used[rr] = 1;
       seats.push({ id: people[i].sid, role: rr, name: people[i].name || ("玩家" + (i + 1)), bot: false, online: true });
@@ -3112,6 +3313,7 @@ why:"鞋分在门内外、鞋底是湿泥、门缝被塞了纸条——三条都
     }
     if (root.WG.bots && root.WG.bots.init) { root.WG.bots.init(st); }
     st.phase = "brief"; st.round = 0; st.pos = "A1";
+    syncAssigned(st);
     return st;
   }
   function inPool(pool, id) {
@@ -3119,6 +3321,29 @@ why:"鞋分在门内外、鞋底是湿泥、门缝被塞了纸条——三条都
   }
   function firstFree(pool, used) {
     var i; for (i = 0; i < pool.length; i++) { if (!used[pool[i].id]) { return pool[i].id; } } return pool[0].id;
+  }
+  /* 随机取一个还没被占的身份。房号房间模式下身份全部由系统发，
+     玩家不能自选，所以这里一律用随机，而不是按表顺序取第一个空位。 */
+  function randFree(pool, used) {
+    var cand = [], i;
+    for (i = 0; i < pool.length; i++) { if (!used[pool[i].id]) { cand.push(pool[i].id); } }
+    if (!cand.length) { return pool[0].id; }
+    return cand[Math.floor(Math.random() * cand.length)];
+  }
+  function randFreeRole(taken) {
+    var R = root.WG.ROLES || [], cand = [], i;
+    for (i = 0; i < R.length; i++) { if (!taken[R[i].id]) { cand.push(R[i].id); } }
+    if (!cand.length) { return ""; }
+    return cand[Math.floor(Math.random() * cand.length)];
+  }
+  /* 已经发出去的身份记在 assigned 里。房间每进一个人都会重建一次座位表，
+     若不记住，房主和先到的人会被重新抽一次身份，等于中途换了个人。 */
+  function syncAssigned(st) {
+    if (!st || !st.seats) { return; }
+    var i;
+    for (i = 0; i < st.seats.length; i++) {
+      if (!st.seats[i].bot) { assigned[st.seats[i].id] = st.seats[i].role; }
+    }
   }
   function grantCarry(st, sid, role) {
     var list = CARRY[role] || [], i, id;
@@ -3576,21 +3801,38 @@ why:"鞋分在门内外、鞋底是湿泥、门缝被塞了纸条——三条都
   /* ---------------- 大厅 ---------------- */
   function open() {
     mode = "solo"; phase = "choose"; invite = ""; answer = ""; errMsg = ""; A = null;
-    hostMeta = null; guestList = []; pendingSeat = null; leftMs = 0; joinName = ""; joinRole = "";
+    hostMeta = null; guestList = []; pendingSeat = null; leftMs = 0; joinName = "";
+    roomCode = ""; manual = false; assigned = {};
     var u = H();
     if (u) { u.setView("net"); u.render(); }
   }
 
-  function startHost(name, role, diff, bots) {
-    mode = "host"; phase = "waiting"; errMsg = ""; me = "p0";
+  /* 房间号：6 位数字，重复概率足够低，念给朋友也不费劲 */
+  function genRoom() { return String(100000 + Math.floor(Math.random() * 900000)); }
+
+  function startHost(name, diff, bots) {
+    mode = "host"; manual = false; phase = "waiting"; errMsg = ""; me = "p0";
+    assigned = {}; guestList = [];
+    roomCode = genRoom();
     root.WGNet.reset();
     root.WGNet.on("msg", onHostMsg);
     root.WGNet.on("status", function () { rerender(); });
     root.WGNet.on("error", function (m) { errMsg = m; rerender(); });
-    hostMeta = { name: name || "房主", role: role || "lin", diff: diff || "casual", bots: parseInt(bots, 10) || 0 };
-    newInvite();
+    hostMeta = { name: name || "房主", diff: diff || "casual", bots: parseInt(bots, 10) || 0 };
+    assigned.p0 = randFreeRole({});
+    root.WGNet.hostOpen(roomCode);
+    var u = H();
+    if (u) { u.setView("net"); u.render(); }
+  }
+
+  /* 换一个房间号：老连接是 P2P 直连，不受影响；只是新的敲门会落到新号上 */
+  function newCode() {
+    if (mode !== "host" || manual) { return; }
+    roomCode = genRoom();
+    root.WGNet.hostOpen(roomCode);
     rerender();
   }
+
   var hostMeta = null;
   var guestList = [];
 
@@ -3618,14 +3860,11 @@ why:"鞋分在门内外、鞋底是湿泥、门缝被塞了纸条——三条都
       /* 一个角色只能一个人拿 */
       var taken = {}, i;
       for (i = 0; i < guestList.length; i++) { taken[guestList[i].role] = 1; }
-      taken[hostMeta.role] = 1;
-      var want = m.role;
-      if (!want || taken[want]) {
-        var R = root.WG.ROLES || [];
-        var pickId = "";
-        for (i = 0; i < R.length; i++) { if (!taken[R[i].id]) { pickId = R[i].id; break; } }
-        want = pickId;
-      }
+      if (A && A.seats) {
+        for (i = 0; i < A.seats.length; i++) { if (!A.seats[i].bot) { taken[A.seats[i].role] = 1; } }
+      } else if (assigned.p0) { taken[assigned.p0] = 1; }
+      /* 身份不由玩家挑：进门时由房主随机发一个还空着的 */
+      var want = randFreeRole(taken);
       if (!want) {
         root.WGNet.sendOne(link, { t: "reject", why: "房间满了" });
         return;
@@ -3662,9 +3901,11 @@ why:"鞋分在门内外、鞋底是湿泥、门缝被塞了纸条——三条都
   }
 
   function people() {
-    if (!hostMeta) { hostMeta = { name: "房主", role: "lin", diff: "casual", bots: 7 }; }
-    var out = [{ sid: "p0", name: hostMeta.name, role: hostMeta.role }], i;
-    for (i = 0; i < guestList.length; i++) { out.push(guestList[i]); }
+    if (!hostMeta) { hostMeta = { name: "房主", diff: "casual", bots: 7 }; }
+    var out = [{ sid: "p0", name: hostMeta.name, role: assigned.p0 || "" }], i;
+    for (i = 0; i < guestList.length; i++) {
+      out.push({ sid: guestList[i].sid, name: guestList[i].name, role: guestList[i].role || "" });
+    }
     return out;
   }
   function rebuild() {
@@ -3690,20 +3931,65 @@ why:"鞋分在门内外、鞋底是湿泥、门缝被塞了纸条——三条都
     return st;
   }
 
-  function startGuest() {
-    mode = "client"; phase = "paste"; errMsg = ""; answer = "";
+  /* 玩家侧的连接钩子：进房间和手工握手都用这一套 */
+  function netHooks() {
     root.WGNet.reset();
     root.WGNet.on("msg", onGuestMsg);
     root.WGNet.on("open", function () {
-      root.WGNet.send({ t: "join", name: joinName || "玩家", role: joinRole || "" });
+      root.WGNet.send({ t: "join", name: joinName || "玩家" });
     });
     root.WGNet.on("status", function () { rerender(); });
     root.WGNet.on("error", function (m) { errMsg = m; rerender(); });
+  }
+
+  function startGuest() {
+    mode = "client"; manual = false; phase = "input"; errMsg = ""; answer = ""; roomCode = "";
+    netHooks();
     var u = H();
     if (u) { u.setView("net"); u.render(); }
   }
 
-  function submitInvite(code) {
+  function joinRoom(code, name) {
+    code = String(code || "").replace(/\D/g, "");
+    if (code.length !== 6) { errMsg = "房间号是 6 位数字"; rerender(); return; }
+    errMsg = ""; roomCode = code;
+    joinName = String(name || joinName || "玩家").slice(0, 10);
+    phase = "finding";
+    netHooks();
+    rerender();
+    root.WGNet.guestFind(code, joinName, function (err) {
+      if (err) { errMsg = err; phase = "input"; rerender(); return; }
+    });
+  }
+
+  /* ---- 断网备用：手工握手码（老路子，不依赖任何中转） ---- */
+  function manualOpen() {
+    mode = "solo"; manual = false; phase = "manual"; errMsg = "";
+    var u = H();
+    if (u) { u.setView("net"); u.render(); }
+  }
+
+  function manualHost(name, diff, bots) {
+    mode = "host"; manual = true; phase = "waiting"; errMsg = ""; me = "p0";
+    roomCode = ""; assigned = {}; guestList = [];
+    root.WGNet.reset();
+    root.WGNet.on("msg", onHostMsg);
+    root.WGNet.on("status", function () { rerender(); });
+    root.WGNet.on("error", function (m) { errMsg = m; rerender(); });
+    hostMeta = { name: name || "房主", diff: diff || "casual", bots: parseInt(bots, 10) || 0 };
+    assigned.p0 = randFreeRole({});
+    newInvite();
+    var u = H();
+    if (u) { u.setView("net"); u.render(); }
+  }
+
+  function manualJoin() {
+    mode = "client"; manual = true; phase = "paste"; errMsg = ""; answer = ""; roomCode = "";
+    netHooks();
+    var u = H();
+    if (u) { u.setView("net"); u.render(); }
+  }
+    function submitInvite(code) {
     if (!code) { errMsg = "先粘贴房主给的邀请码"; rerender(); return; }
     errMsg = "";
     root.WGNet.guestJoin(code, joinName || "玩家", function (resp, err) {
@@ -3721,7 +4007,7 @@ why:"鞋分在门内外、鞋底是湿泥、门缝被塞了纸条——三条都
       rerender();
       return;
     }
-    if (m.t === "reject") { errMsg = m.why || "被拒绝"; phase = "paste"; rerender(); return; }
+    if (m.t === "reject") { errMsg = m.why || "被拒绝"; phase = manual ? "paste" : "input"; rerender(); return; }
     if (m.t === "state") { phase = "playing"; onState(m); return; }
     if (m.t === "tick") {
       var u = H();
@@ -3740,6 +4026,7 @@ why:"鞋分在门内外、鞋底是湿泥、门缝被塞了纸条——三条都
     stopBots(); stopClock();
     root.WGNet.reset();
     mode = "solo"; phase = "idle"; A = null; guestList = []; me = "p0"; invite = ""; answer = "";
+    roomCode = ""; manual = false; assigned = {};
     var u = H();
     if (u) { u.setView("title"); u.setS(null); u.render(); }
   }
@@ -3756,26 +4043,41 @@ why:"鞋分在门内外、鞋底是湿泥、门缝被塞了纸条——三条都
   function viewLobby() {
     var h = "";
     if (mode === "solo" && phase === "choose") {
-      h += box("局域网联机", '<p class="sub">不需要服务器，也不需要外网。房主开一个房间，' +
-        "把邀请码发给同一局域网里的其他手机，对方回一个回应码，就接上了。</p>" +
-        '<p class="hint">代价是两台设备之间要手工传两次码。换的是"断网也能开团"。</p>' +
+      h += box("局域网联机", '<p class="sub">房主开房后会拿到一个 6 位房间号。' +
+        "把房间号发给朋友，他们在同一个链接里输入这个号就能进来，不用再传码。" +
+        "进来的人身份由系统随机分配。</p>" +
+        '<p class="hint">找房间要借一个公开中转（ntfy.sh）转发几段握手信息；连上之后对局数据' +
+        "在你们两台设备之间直连，不经过中转。两台设备要连同一个 WiFi / 热点。单机模式完全不联网。</p>" +
         '<div class="fl">你的名字（其他玩家看到这个）</div>' +
         '<input id="hostname" class="sel" value="房主" maxlength="10">' +
-        '<div class="fl">你扮演的角色</div>' +
-        '<select id="hostrole" class="sel">' + roleOptions("lin") + "</select>" +
         '<div class="row" style="margin-top:10px">' +
         '<button class="btn pri" data-a="nethostgo">开房间</button>' +
-        '<button class="btn" data-a="netjoin">我是玩家，加入</button></div>' +
-        '<div class="row"><button class="btn gh" data-a="home">返回标题</button></div>');
+        '<button class="btn" data-a="netjoin">输入房间号加入</button></div>' +
+        '<div class="row"><button class="btn gh" data-a="netmanual">断网备用：手工握手码</button>' +
+        '<button class="btn gh" data-a="home">返回标题</button></div>');
       if (errMsg) { h += box("出错了", '<p class="sub bad">' + esc(errMsg) + "</p>"); }
       return h;
     }
 
+    if (mode === "solo" && phase === "manual") {
+      h += box("断网备用 · 手工握手码", '<p class="sub">完全没有网络时，两台设备靠人肉传两次码也能连上。' +
+        "代价是要各复制一次长码。</p>" +
+        '<div class="row"><button class="btn pri" data-a="netmhost">手工开房（房主）</button>' +
+        '<button class="btn" data-a="netmjoin">手工加入（玩家）</button></div>' +
+        '<div class="row"><button class="btn gh" data-a="net">回到房间号模式</button></div>');
+      return h;
+    }
+
     if (mode === "host") {
-      h += box("房间 · 房主", '<p class="sub">已连接 ' + guestList.length + " 位玩家（上限 7）。" +
-        "全部连上后点下面的按钮开局；不点也能开，空位由 AI 补。</p>" +
-        '<div class="row">' + seatChips() + "</div>");
-      if (phase === "waiting" && invite) {
+      if (!manual && roomCode) {
+        h += box("房间号", '<p class="sub">把这个号发给朋友。他们打开同一个链接，点「输入房间号加入」，填这个号就行。</p>' +
+          '<div class="netcode" style="font-size:30px;letter-spacing:8px;text-align:center;padding:16px 0">' +
+          esc(roomCode) + "</div>" +
+          '<div class="row"><button class="btn gh" data-a="netcopy2">复制房间号</button>' +
+          '<button class="btn gh" data-a="netnewcode">换一个房间号</button></div>' +
+          '<p class="hint">房间号只对这一次房间有效；人进来时身份随机分配，谁也不知道自己是谁。</p>');
+      }
+      if (manual && phase === "waiting" && invite) {
         h += box("第 " + (guestList.length + 1) + " 位玩家的邀请码",
           '<p class="sub">把下面这段发给对方（微信、AirDrop 都行）。' +
           "对方粘进他的页面，会得到一段回应码，再发回来。</p>" + codeArea("invcode", invite, 4) +
@@ -3786,11 +4088,14 @@ why:"鞋分在门内外、鞋底是湿泥、门缝被塞了纸条——三条都
           '<textarea id="anscode" rows="4" class="netcode" placeholder="粘贴回应码…"></textarea>' +
           '<div class="row"><button class="btn pri" data-a="netanswer">确认连接</button></div>');
       }
+      h += box("房间 · " + (guestList.length + 1) + " 人", '<p class="sub">已进来 ' + guestList.length +
+        " 位玩家（上限 7）。全部连上后点下面的按钮开局；不点也能开，空位由 AI 补。</p>" +
+        '<div class="row">' + seatChips() + "</div>");
       if (phase === "waiting" || phase === "ready" || phase === "playing") {
         h += box("开局", '<p class="sub">当前 ' + (guestList.length + 1) + " 人真人，" +
           "其余由 AI 补到 8 人。难度与 AI 档位在标题页设置里已经定好。</p>" +
           '<div class="row"><button class="btn pri" data-a="netstart">进入旅馆</button>' +
-          '<button class="btn gh" data-a="netnew">再加一个人</button></div>');
+          (manual ? '<button class="btn gh" data-a="netnew">再加一个人</button>' : "") + "</div>");
       }
       h += box("", '<div class="row"><button class="btn gh" data-a="netleave">解散房间</button></div>');
       if (errMsg) { h += box("提示", '<p class="sub bad">' + esc(errMsg) + "</p>"); }
@@ -3798,31 +4103,40 @@ why:"鞋分在门内外、鞋底是湿泥、门缝被塞了纸条——三条都
     }
 
     if (mode === "client") {
-      if (phase === "paste") {
-        h += box("加入房间", '<p class="sub">把房主发来的邀请码粘到下面。</p>' +
-          '<textarea id="joincode" rows="4" class="netcode" placeholder="粘贴邀请码…"></textarea>' +
-          '<div class="row"><button class="btn pri" data-a="netgo">生成回应码</button>' +
-          '<button class="btn gh" data-a="netleave">取消</button></div>');
-        h += box("你的名字与角色", '<p class="sub">房主看到的就是这个名字。角色只在还有空位时生效。</p>' +
+      if (!manual && phase === "input") {
+        h += box("加入房间", '<p class="sub">输入房主给你的 6 位房间号。</p>' +
+          '<input id="roomcode" class="sel" inputmode="numeric" maxlength="6" placeholder="6 位数字">' +
+          '<div class="fl">你的名字</div>' +
           '<input id="joinname" class="sel" value="' + esc(joinName || "玩家") + '" maxlength="10">' +
-          '<select id="joinrole" class="sel">' + roleOptions(joinRole) + "</select>");
-        if (errMsg) { h += box("提示", '<p class="sub bad">' + esc(errMsg) + "</p>"); }
-        return h;
+          '<div class="row"><button class="btn pri" data-a="netgo">进入房间</button>' +
+          '<button class="btn gh" data-a="netleave">取消</button></div>' +
+          '<p class="hint">身份进房后由系统随机发，不能自己挑。</p>');
       }
-      if (phase === "answering") {
+      if (!manual && phase === "finding") {
+        h += box("正在进房间 " + esc(roomCode), '<p class="sub">正在和房主握手，通常几秒内完成，别关页面。</p>' +
+          '<div class="row"><button class="btn gh" data-a="netleave">取消</button></div>');
+      }
+      if (manual && phase === "paste") {
+        h += box("加入房间（手工握手）", '<p class="sub">把房主发来的邀请码粘到下面。</p>' +
+          '<textarea id="joincode" rows="4" class="netcode" placeholder="粘贴邀请码…"></textarea>' +
+          '<div class="row"><button class="btn pri" data-a="netgo2">生成回应码</button>' +
+          '<button class="btn gh" data-a="netleave">取消</button></div>');
+        h += box("你的名字", '<p class="sub">房主看到的就是这个名字。</p>' +
+          '<input id="joinname" class="sel" value="' + esc(joinName || "玩家") + '" maxlength="10">');
+      }
+      if (manual && phase === "answering") {
         h += box("把回应码发回给房主",
           '<p class="sub">复制下面这段，发回给房主，等他粘进去。连接成功后这里会自动进去。</p>' +
           codeArea("ansout", answer, 5) +
-          '<div class="row"><button class="btn gh" data-a="netcopy" data-i="ansout">全选</button></div>' +
-          '<p class="hint">两台设备就在同一局域网里，通常 1 秒内连上。</p>');
-        if (errMsg) { h += box("提示", '<p class="sub bad">' + esc(errMsg) + "</p>"); }
-        return h;
+          '<div class="row"><button class="btn gh" data-a="netcopy" data-i="ansout">全选</button></div>');
       }
       if (phase === "joined") {
         h += box("已连上", '<p class="sub">你是 ' + esc(me) + " 号位。等房主开局。</p>" +
           '<div class="row"><button class="btn gh" data-a="netleave">退出</button></div>');
         return h;
       }
+      if (errMsg) { h += box("提示", '<p class="sub bad">' + esc(errMsg) + "</p>"); }
+      return h;
     }
     return h || box("局域网联机", '<p class="sub">…</p>');
   }
@@ -3853,15 +4167,19 @@ why:"鞋分在门内外、鞋底是湿泥、门缝被塞了纸条——三条都
     startHost: startHost, startGuest: startGuest,
     submitAnswer: submitAnswer, submitInvite: submitInvite,
     newInvite: function () { newInvite(); },
+    newCode: newCode, joinRoom: joinRoom,
+    manualOpen: manualOpen, manualHost: manualHost, manualJoin: manualJoin,
     setJoinName: function (v) { joinName = v; },
-    setJoinRole: function (v) { joinRole = v; },
-    getJoin: function () { return { name: joinName, role: joinRole }; },
+    getJoin: function () { return { name: joinName }; },
     intercept: intercept,
     hostStart: hostStart, hostVerdict: hostVerdict,
     hostAdvance: hostAdvance, showNode: nodeSheet,
     apply: apply, aggregate: aggregate, buildRoom: buildRoom, view: view,
     state: function () { return A; },
     guests: function () { return guestList; },
+    room: function () { return roomCode; },
+    genRoom: genRoom, randFreeRole: randFreeRole,
+    isManual: function () { return manual; },
     left: function () { return leftMs; }
   };
 })(window);
