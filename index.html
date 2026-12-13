@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="version" content="3.3.0">
+<meta name="version" content="3.3.1">
 <meta name="format-detection" content="telephone=no">
 <meta name="theme-color" content="#0d1417">
 <meta name="description" content="雾港旅馆 —— 8 人 92 分钟近海旅馆推理局，单页可玩。">
@@ -57,6 +57,8 @@ justify-content:center;padding:18px;z-index:50}
 max-width:440px;width:100%;max-height:84vh;overflow-y:auto}
 .warnc{border-color:#7a4a3a;background:#1e1614}
 .bad{color:#e2a08c}
+.foot{position:fixed;left:50%;transform:translateX(-50%);bottom:0;width:100%;max-width:496px;z-index:15;background:#0b1113;border-top:1px solid #1e2d33;
+border-radius:10px 10px 0 0;box-shadow:0 -8px 16px rgba(0,0,0,.45);margin:0}
 .tabs{position:fixed;left:0;right:0;bottom:0;background:#0e1618;border-top:1px solid #1e2d33;
 display:flex;max-width:520px;margin:0 auto;z-index:20}
 .tabs a{flex:1;text-align:center;padding:10px 2px 12px;font-size:11.5px;color:#6d858b;text-decoration:none}
@@ -139,6 +141,9 @@ var CSS = [
 "max-width:440px;width:100%;max-height:84vh;overflow-y:auto}",
 ".warnc{border-color:#7a4a3a;background:#1e1614}",
 ".bad{color:#e2a08c}",
+".foot{position:fixed;left:50%;transform:translateX(-50%);bottom:0;width:100%;max-width:496px;",
+"z-index:15;background:#0b1113;border-top:1px solid #1e2d33;border-radius:10px 10px 0 0;",
+"box-shadow:0 -8px 16px rgba(0,0,0,.45);margin:0}",
 ".tabs{position:fixed;left:0;right:0;bottom:0;background:#0e1618;border-top:1px solid #1e2d33;",
 "display:flex;max-width:520px;margin:0 auto;z-index:20}",
 ".tabs a{flex:1;text-align:center;padding:10px 2px 12px;font-size:11.5px;color:#6d858b;text-decoration:none}",
@@ -169,7 +174,7 @@ var CSS = [
 
 </script>
 <script>
-var VERSION="3.3.0";
+var VERSION="3.3.1";
 var AP_PER_ROUND=5;
 var VERSION_DATE="2026-12-13";
 
@@ -364,6 +369,8 @@ var ROLES=[
   t2:"22:44？我在前台，登记本还没收。",
   old:"三年前我不在这儿，我在镇上打零工。",
   obj:"现金？借的，我妹妹住院。",
+  yn:"否。除了雇佣，没有。",
+  say:["我先说清楚：前台的位置看不见走廊，能看到的只有登记本。","有人问我时间，我给的每一条你们都该打个折，包括我自己说的。","我不想指认谁。这楼里每个人都在替自己遮一件事。"],
   rel:"老板？他是老板，我是前台，就这样。",
   saw:"我没看见谁，前台看不见走廊。",
   door:"钥匙板一直是满的，我没数过。",
@@ -386,6 +393,8 @@ var ROLES=[
   t2:"22:44 我在吧台，酒还没喝完。",
   old:"三年前我在写一本书，跟他没关系。",
   obj:"口红印？我喝过那瓶酒，这不犯法。",
+  yn:"是。不止采访。",
+  say:["我写书，所以我问的问题比你们多。这不代表我知道答案。","三年前这栋楼也开过门，只是那年的事没人愿意写下来。","我不急着指认。急着指认的人，通常是想让别人别看他。"],
   rel:"我采访过他，为了书。",
   saw:"我看见顾医生从楼上下来，很急。",
   door:"钥匙？我连厨房在哪都不知道。",
@@ -408,6 +417,8 @@ var ROLES=[
   t2:"22:44 我已经回房了，我睡得早。",
   old:"我那时在诊所，值班表上有名字。",
   obj:"药？我开的处方，给失眠的病人。",
+  yn:"否。只是看诊。",
+  say:["从医学上说，你们现在讨论的很多说法都不成立，但我不想纠正。","我给他看过病。看病的记录在诊所，不在我脑子里。","别把可能当确定。这楼里已经有一个被可能害死的人了。"],
   rel:"我给他看过手抖，老年人常见。",
   saw:"楼道很黑，我没看清。",
   door:"我没有总钥匙，那是老板的。",
@@ -430,6 +441,8 @@ var ROLES=[
   t2:"22:44 我在楼梯间，等一个人。",
   old:"三年前我还在上高中，家里的事我不清楚。",
   obj:"笔记本是我自己的，我在写游记。",
+  yn:"否。我不认识他。",
+  say:["我记东西是因为我怕忘，不是因为我在收集谁的把柄。","202 那间房一直封着。没人问，我就也没提。","我不想第一个说话。第一个说话的人最容易被记住。"],
   rel:"我不认识他，我是来住的。",
   saw:"我看见一个背影上楼，没看清是谁。",
   door:"我没有钥匙，我的房卡在自己包里。",
@@ -452,6 +465,8 @@ var ROLES=[
   t2:"22:44 我在餐厅喝汤，我哪儿也没去。",
   old:"三年前我在做别的生意，这楼跟我没关系。",
   obj:"袖扣是我的，掉了而已。",
+  yn:"是。我们是合伙人。",
+  say:["我做生意，不讲情面，但我也不做赔本的买卖。","这楼我打算买，所以我比你们更不希望它出事——出事就跌价。","你们查人可以，别把我算进去。我的账在岸上，不在这儿。"],
   rel:"合伙人。他欠我钱，我欠他楼。",
   saw:"我看见顾医生在楼梯上，两次。",
   door:"我连自己房间的钥匙都记不住。",
@@ -474,6 +489,8 @@ var ROLES=[
   t2:"22:44 我在 301，我没出去过。",
   old:"三年前我什么都不知道，我还在念书。",
   obj:"钥匙是我爸给我的，一直在我包里。",
+  yn:"是。他是我父亲。",
+  say:["我不太会说话。我爸也不太会。我们俩就这样。","我以为那是老鼠。我知道这话听起来像在推。","如果你们要指认谁，别看我。我真的不知道。"],
   rel:"他是我爸。我们不太说话。",
   saw:"我什么都没看见，我一直在发抖。",
   door:"301 是反锁的，钥匙在我这儿。",
@@ -496,6 +513,8 @@ var ROLES=[
   t2:"22:44 我在架第二台机器。",
   old:"三年前？我在上大专，我不认识她。",
   obj:"存储卡是我的素材，别碰。",
+  yn:"否。我只是来拍素材。",
+  say:["我是来拍素材的。素材能卖，但命不能。","你们查过她吗？我二十一岁的时候没敢按那个键。","我习惯先看，后说。这次我先说了。"],
   rel:"我不认识他，我是来拍探险的。",
   saw:"我拍到了一些东西，但我还没看。",
   door:"我连后门在哪都不知道。",
@@ -518,6 +537,8 @@ var ROLES=[
   t2:"22:44 我在电话亭，联系律师。",
   old:"那案子程序上没问题，我复核过。",
   obj:"公文包是客户资料，保密。",
+  yn:"是。公事关系。",
+  say:["我签的字，我认。但签字不等于我知道全部。","文件上写的是意外。文件是谁写的，你们可以查。","公事归公事。我不替任何人遮，也不替任何人添。"],
   rel:"我是他的保险调查员，公事。",
   saw:"雨太大，我什么都没看见。",
   door:"我没有这栋楼的任何钥匙。",
@@ -788,9 +809,18 @@ why:"鞋分在门内外、鞋底是湿泥、门缝被塞了纸条——三条都
       ending = "E3";
     }
 
+    /* 回执只列当前档位真正考核的条目：
+       休闲/标准档没有旧案链、时间链、声纹、质询、终局问答，
+       把它们硬塞成“成立”会让判定结果不可信。 */
+    var chains = { killer: kOK, motive: mOK };
+    if (rule.old && rule.old.length) { chains.old = oOK; }
+    if (needTime) {
+      chains.time = timeOK; chains.voice = voiceOK; chains.iq = iqOK; chains.drug = drugOK;
+    }
+
     return {
       ok: ok, ending: ending, missing: missing,
-      chains: { killer: kOK, motive: mOK, old: oOK, time: timeOK, voice: voiceOK, iq: iqOK, drug: drugOK },
+      chains: chains,
       ruleNote: rule.note
     };
   }
@@ -879,7 +909,7 @@ why:"鞋分在门内外、鞋底是湿泥、门缝被塞了纸条——三条都
       phase: "brief", round: 0,
       ap: AP_PER_ROUND, apMax: AP_PER_ROUND,
       pos: "A1",
-      known: {}, held: {}, wall: {}, submitted: {},
+      known: {}, held: {}, wall: {}, submitted: {}, pub: {}, given: {},
       done: {}, flags: {}, log: [],
       traded: false, tradeWith: "", pierBlocked: false,
       iq: {}, answeredDrug: false,
@@ -921,11 +951,36 @@ why:"鞋分在门内外、鞋底是湿泥、门缝被塞了纸条——三条都
     return true;
   }
 
+  /* 公开来源：这些来源意味着线索已经“摊在桌上”，而不只是“某个人持有”。
+     单机里 addClue 会同时写 known+held，所以一条线索被上墙时 st.known 早已为真；
+     若只在 addKnown 的幂等判断之后记 pub，就会永远记不上。
+     因此 pub 必须在幂等判断**之前**写。 */
+  var PUB_SRC = /^(wall|ai_wall|ai_say|public|push|submit)/;
+  function isPubSrc(src) { return PUB_SRC.test(String(src || "")); }
+
   function addKnown(st, id, src) {
-    if (!id || st.known[id]) { return false; }
+    if (!id) { return false; }
+    if (isPubSrc(src)) {
+      if (!st.pub) { st.pub = {}; }
+      st.pub[id] = true;
+    }
+    if (st.known[id]) { return false; }
     st.known[id] = true;
     logEv(st, "system", "clue_known", id, src || "");
     return true;
+  }
+
+  /* 「我持有」= held 里真正为真、且不是内部状态键（_src / _given）的条数 */
+  function heldCount(st) {
+    if (!st || !st.held) { return 0; }
+    var k, n = 0;
+    for (k in st.held) {
+      if (!Object.prototype.hasOwnProperty.call(st.held, k)) { continue; }
+      if (k.indexOf("_") >= 0) { continue; }
+      if (!st.held[k]) { continue; }
+      n++;
+    }
+    return n;
   }
 
   /* 事件日志字段固定：t、actor、action、target、result */
@@ -998,6 +1053,7 @@ why:"鞋分在门内外、鞋底是湿泥、门缝被塞了纸条——三条都
   DG.hasClue = hasClue; DG.exprOK = exprOK; DG.groupOK = groupOK; DG.anyGroupOK = anyGroupOK;
   DG.judge = judge;
   DG.newState = newState; DG.addClue = addClue; DG.addKnown = addKnown; DG.logEv = logEv;
+  DG.isPubSrc = isPubSrc; DG.heldCount = heldCount;
   DG.AREA_ROUND = AREA_ROUND; DG.areaLocked = areaLocked; DG.searchNode = searchNode;
   DG.save = { main: saveMain, loadMain: loadMain, tut: saveTut, loadTut: loadTut };
   DG.getS = getS; DG.setS = setS;
@@ -1327,32 +1383,23 @@ why:"鞋分在门内外、鞋底是湿泥、门缝被塞了纸条——三条都
       return round === 1 ? r.lies.t1 : round === 2 ? r.lies.t2 : round === 3 ? r.lies.saw : r.lies.why;
     }
 
+    /* 陈述只表态，不播报线索编号与名称：搜到的东西先是持有，
+       要公开就走自己的上墙逻辑；否则“每场限 1 条”的取舍形同虚设。 */
     if (lv >= 3 && round === 3) {
       var knife = (bs.known.C01 && (bs.known.C10 || bs.known.C09));
       var why = bs.known.C05;
       if (knife && why) {
-        pushRefs(refs, ["C01", "C10", "C05"]);
         return "我翻到的东西摆在一起只能指向一个人：沈曼。铜船锚和鞋印对得上，剪报是动机。" +
           "我没提交指认，等你们先说完。";
       }
-      if (own.length) {
-        pushRefs(refs, own.slice(0, 2));
-        return "我这边有 " + own.slice(0, 2).join("、") + "，链子还差一截，先说我看到的。";
-      }
     }
 
-    if (own.length) {
-      var a = clueOf(own[0]);
-      var b = own.length > 1 ? clueOf(own[1]) : null;
-      pushRefs(refs, own.slice(0, 2));
-      return "我看了 " + own[0] + "，" + (a ? a.n : "") + "。" +
-        (b ? "另外 " + own[1] + "，" + b.n + "。" : "") +
-        "我没指认谁，这些先摆在这儿。";
-    }
-    df = pickDeflect(r, bs);
-    bs.lastDeflect = df;
-    DG.logEv(st, "ai:" + seatId, "ai_deflect", "m" + round, "");
-    return df;
+    /* 台词按 席位+轮次+难度+发言次数 取稳定散列，不用 Math.random：
+       同一局同一轮永远同一句，可复现；不同角色、不同档位则明显不同。 */
+    var says = (r && r.lies && r.lies.say && r.lies.say.length) ? r.lies.say : ["……"];
+    var pick = says[hash2(seatId + "|" + round + "|" + lv + "|" + bs.says) % says.length];
+    if (lv >= 3 && own.length >= 2) { pick += "有一样东西对不上时间，先不点名。"; }
+    return pick;
   }
 
   /* 公开发言里点到的线索编号（供 UI 计入团队已知：说了就全场听见） */
@@ -1467,16 +1514,29 @@ why:"鞋分在门内外、鞋底是湿泥、门缝被塞了纸条——三条都
 
   /* ---------------- 错误可见化，禁止静默白屏 ---------------- */
   function fail(msg) {
+    var m = String(msg || "未知错误");
     var e = $("#err");
-    if (e) { e.style.display = "block"; e.textContent = "出错了：" + msg; }
+    if (e) { e.style.display = "block"; e.textContent = "出错了：" + m; }
     var a = $("#app");
-    if (a && !a.innerHTML) {
+    if (!a) { return; }
+    /* 无条件写入可读界面：只要 DOM 还在，任何一步抛错都不许留下
+       “正在加载…”或纯空白。用户至少要能看见原因和一个能点的按钮。 */
+    try {
       a.innerHTML = '<div class="card warnc"><b class="bad">页面没能正常加载</b>' +
-        '<p class="sub">' + esc(msg) + '</p>' +
-        '<p class="sub">请刷新重试。如果反复出现，说明这台设备的浏览器版本过低。</p></div>';
+        '<p class="sub">' + esc(m) + '</p>' +
+        '<p class="sub">对局存档不会因此丢失，可以继续上一局。</p>' +
+        '<div class="row"><button class="btn pri" data-a="reload">重新载入</button>' +
+        '<button class="btn" data-a="resume">继续上一局</button>' +
+        '<button class="btn gh" data-a="home">回到标题</button></div></div>';
+    } catch (e2) {
+      a.textContent = "页面没能正常加载：" + m;
     }
   }
   root.onerror = function (m, s, l) { fail(m + " @" + l); return false; };
+  root.onunhandledrejection = function (ev) {
+    var r = ev && ev.reason;
+    fail("异步错误：" + (r && r.message ? r.message : String(r || "")));
+  };
 
   function phaseMeta(k) {
     var i;
@@ -1798,8 +1858,8 @@ why:"鞋分在门内外、鞋底是湿泥、门缝被塞了纸条——三条都
     h += "</div>";
 
     /* 会议三专用：码头封锁 */
-    h += '<div class="card"><div class="row">' +
-      '<button class="btn" data-a="clues">我的线索（' + U.count(S.held) + '）</button>' +
+    h += '<div class="card foot"><div class="row">' +
+      '<button class="btn" data-a="clues">我的线索（' + root.WG.heldCount(S) + '）</button>' +
       '<button class="btn gh" data-a="log">事件记录</button>' +
       '<button class="btn gh" data-a="skip">结束本轮</button></div></div>';
     return h;
@@ -1889,6 +1949,19 @@ why:"鞋分在门内外、鞋底是湿泥、门缝被塞了纸条——三条都
   }
 
   /* ---------------- 会议 ---------------- */
+  /* 一条线索是否已经全场可见：看引擎记的 pub，也看本地墙位记录
+     （旧存档没有 pub 字段，得靠 S.wall 兜底认出来）。 */
+  function isPub(cid) {
+    if (!S || !cid) { return false; }
+    if (S.pub && S.pub[cid]) { return true; }
+    var k;
+    for (k in S.wall) {
+      if (!Object.prototype.hasOwnProperty.call(S.wall, k)) { continue; }
+      if (S.wall[k] === cid) { return true; }
+    }
+    return false;
+  }
+
   function viewMeet() {
     var r = curRound(), i;
     var says = meetSays(r);           /* 只生成一次，重绘不重复累加 */
@@ -1923,8 +1996,14 @@ why:"鞋分在门内外、鞋底是湿泥、门缝被塞了纸条——三条都
     h += "</div>";
 
     /* 上墙 */
+    /* 已全场可见的线索不再是私有筹码，不能再占本场唯一的上墙名额 */
     var heldIds = [], k;
-    for (k in S.known) { if (S.held[k]) { heldIds.push(k); } }
+    for (k in S.held) {
+      if (!Object.prototype.hasOwnProperty.call(S.held, k)) { continue; }
+      if (k.indexOf("_") >= 0 || !S.held[k]) { continue; }
+      if (isPub(k)) { continue; }
+      heldIds.push(k);
+    }
     h += '<div class="card"><div class="hd"><h1>上墙</h1>' +
       '<span class="hint">每场限 1 条，不可撤回</span></div>';
     if (S.wall["m" + r]) {
@@ -1964,7 +2043,7 @@ why:"鞋分在门内外、鞋底是湿泥、门缝被塞了纸条——三条都
       h += "</div>";
     }
 
-    h += '<div class="card"><div class="row">' +
+    h += '<div class="card foot"><div class="row">' +
       '<button class="btn pri" data-a="next">结束本场会议</button>' +
       '<button class="btn gh" data-a="log">事件记录</button></div></div>';
     return h;
@@ -2002,7 +2081,7 @@ why:"鞋分在门内外、鞋底是湿泥、门缝被塞了纸条——三条都
     persist();
     var box = '<div class="hd"><h1>你问 ' + esc(r.name) + "</h1></div>";
     box += '<p class="sub">“那天晚上的事，你还有什么没说？”</p>';
-    box += '<p class="quote">' + esc(r.lies.rel) + "</p>";
+    box += '<p class="quote">' + esc((r.lies.yn ? r.lies.yn + " " : "") + r.lies.rel) + "</p>";
     box += '<p class="hint">对方只答了是或否，加一句解释。你要自己判断这句解释站不站得住。</p>';
     render();
     showSheet(box, [["记下了", "closeMask"]]);
@@ -2011,6 +2090,7 @@ why:"鞋分在门内外、鞋底是湿泥、门缝被塞了纸条——三条都
   function doWall(id) {
     var r = curRound();
     if (S.wall["m" + r]) { return; }
+    if (!id || !S.held[id] || isPub(id)) { toast("这条线索已经全场可见，不用再上墙"); return; }
     S.wall["m" + r] = id;
     root.WG.addKnown(S, id, "wall");
     var i;
@@ -2039,28 +2119,45 @@ why:"鞋分在门内外、鞋底是湿泥、门缝被塞了纸条——三条都
     }
     h += "</div>";
 
+    /* 私下筹码的前提是“只有你知道”；已公开的线索不能拿来换情报 */
     var held = [], k, i;
-    for (k in S.held) { if (k.indexOf("_src") < 0) { held.push(k); } }
+    for (k in S.held) {
+      if (!Object.prototype.hasOwnProperty.call(S.held, k)) { continue; }
+      if (k.indexOf("_") >= 0 || !S.held[k]) { continue; }
+      if (isPub(k)) { continue; }
+      held.push(k);
+    }
+    /* 能拿去换的不是“手里有”，而是“还没公开、也还没交过”的那几条 */
+    var trade = [];
+    for (i = 0; i < held.length; i++) {
+      if (S.given && S.given[held[i]]) { continue; }
+      trade.push(held[i]);
+    }
     h += '<div class="card"><div class="hd"><h1>交出一条线索</h1>' +
       '<span class="hint">换一次情报</span></div>';
-    if (!held.length) { h += '<p class="sub dim">你手上没有线索。</p>'; }
-    else {
+    if (!held.length) {
+      h += '<p class="sub dim">你手上没有线索。</p>';
+    } else if (!trade.length) {
+      h += '<p class="sub dim">你手上的线索都已经公开或已经交出去了，' +
+        "没有可以私下换的东西。</p>";
+    } else {
       h += '<div class="row">';
-      for (i = 0; i < held.length; i++) {
-        if (S.held[held[i] + "_given"]) { continue; }
-        h += '<button class="btn gh" data-a="give" data-i="' + held[i] + '">' + esc(held[i]) + "</button>";
+      for (i = 0; i < trade.length; i++) {
+        h += '<button class="btn gh" data-a="give" data-i="' + trade[i] + '">' +
+          esc(trade[i]) + "</button>";
       }
       h += "</div>";
     }
     h += "</div>";
 
-    h += '<div class="card"><div class="row"><button class="btn pri" data-a="next">进入下一段</button>' +
+    h += '<div class="card foot"><div class="row"><button class="btn pri" data-a="next">进入下一段</button>' +
       '<button class="btn gh" data-a="log">事件记录</button></div></div>';
     return h;
   }
 
   function doGive(id) {
-    S.held[id + "_given"] = true;
+    if (!id || !S.held[id] || isPub(id)) { toast("已公开的线索不能当作私下筹码"); return; }
+    S.given[id] = true;
     root.WG.logEv(S, "me", "give", id, "hall");
     persist();
     render();
@@ -2105,7 +2202,7 @@ why:"鞋分在门内外、鞋底是湿泥、门缝被塞了纸条——三条都
       "只公开凶杀：旧案仍然是意外</button>";
     h += "</div></div>";
 
-    h += '<div class="card"><div class="row">' +
+    h += '<div class="card foot"><div class="row">' +
       '<button class="btn pri" data-a="verdict">提交判定</button>' +
       '<button class="btn gh" data-a="clues">团队已知</button></div>' +
       '<p class="hint">提交后不可修改。</p></div>';
@@ -2150,6 +2247,10 @@ why:"鞋分在门内外、鞋底是湿泥、门缝被塞了纸条——三条都
       if (v === undefined) { continue; }
       h += '<div class="kv"><span>' + rows[i][0] + '</span><span class="' +
         (v ? "ok" : "no") + '">' + (v ? "成立" : "不成立") + "</span></div>";
+    }
+    if (S.diff !== "nightmare") {
+      h += '<p class="hint" style="margin-top:6px">本档只考核上面列出的链条；' +
+        '声纹归属、当面质询、终局问答三项只在噩梦档计入。</p>';
     }
     h += "</div>";
 
@@ -2199,7 +2300,7 @@ why:"鞋分在门内外、鞋底是湿泥、门缝被塞了纸条——三条都
     for (i = 0; i < unused.length; i++) { h += '<p class="sub">· ' + esc(unused[i]) + "</p>"; }
     h += "</div>";
 
-    h += '<div class="card"><div class="row">' +
+    h += '<div class="card foot"><div class="row">' +
       '<button class="btn pri" data-a="export">导出本局 JSON</button>' +
       '<button class="btn" data-a="again">再开一局</button>' +
       '<button class="btn gh" data-a="home">回到标题</button></div>' +
@@ -2238,19 +2339,22 @@ why:"鞋分在门内外、鞋底是湿泥、门缝被塞了纸条——三条都
 
   /* ---------------- 线索 / 日志 / 帮助 ---------------- */
   function viewClues() {
-    var h = '<div class="card"><div class="hd"><h1>团队已知</h1>' +
-      '<span class="hint">' + U.count(S.known) + " / 24</span></div>";
+    var hc = root.WG.heldCount(S), kc = U.count(S.known);
+    var h = '<div class="card"><div class="hd"><h1>线索</h1>' +
+      '<span class="hint">我持有 ' + hc + ' · 团队已知 ' + kc + " / 24</span></div>";
     h += '<p class="sub">判定只看这一栏：持有 + 上墙 + 推知。</p></div>';
     var i, c, k;
     h += '<div class="card">';
     for (i = 1; i <= 24; i++) {
       k = "C" + (i < 10 ? "0" : "") + i;
       c = U.find(CLUES, k);
-      var own = !!S.known[k];
-      h += '<div class="node' + (own ? "" : " done") + '"><div class="t">' + esc(k) +
-        (own ? "" : '<span class="tag">未知</span>') + "</div>";
-      h += '<div class="x">' + esc(own ? (c ? c.n : "") : "还没人拿到这条线索") + "</div>";
-      if (own && c) { h += '<div class="hint">指向：' + esc(c.to) + "</div>"; }
+      var mine = !!(S.held && S.held[k]);
+      var kn = !!S.known[k];
+      var tg = mine ? "我持有" : (isPub(k) ? "已公开" : (kn ? "团队已知" : "未知"));
+      h += '<div class="node' + (kn ? "" : " done") + '"><div class="t">' + esc(k) +
+        '<span class="tag">' + tg + "</span></div>";
+      h += '<div class="x">' + esc(kn ? (c ? c.n : "") : "还没人拿到这条线索") + "</div>";
+      if (kn && c) { h += '<div class="hint">指向：' + esc(c.to) + "</div>"; }
       h += "</div>";
     }
     if (S.known.S01) {
@@ -2258,7 +2362,7 @@ why:"鞋分在门内外、鞋底是湿泥、门缝被塞了纸条——三条都
         '<div class="x">三年前那句“把门锁上”，周德海的声音。</div></div>';
     }
     h += "</div>";
-    h += '<div class="card"><div class="row"><button class="btn" data-a="back">返回</button></div></div>';
+    h += '<div class="card foot"><div class="row"><button class="btn" data-a="back">返回</button></div></div>';
     return h;
   }
 
@@ -2391,6 +2495,8 @@ why:"鞋分在门内外、鞋底是湿泥、门缝被塞了纸条——三条都
     var app = $("#app");
     if (!app) { return; }
     var h = "";
+    /* 渲染链路任何一步抛错，都必须落到 fail() 的可读界面，而不是白屏。 */
+    try {
 
     if (view === "title") {
       h = viewTitle();
@@ -2427,13 +2533,20 @@ why:"鞋分在门内外、鞋底是湿泥、门缝被塞了纸条——三条都
     } else {
       h = viewTitle();
     }
+    } catch (e) {
+      fail("渲染失败：" + (e && e.message ? e.message : e));
+      return;
+    }
     app.innerHTML = h;
     root.WG.state = S;      /* 只读出口：selftest / E2E 读当前局状态用 */
     paintClock();
   }
 
   /* ---------------- 点击委托 ---------------- */
+  var bound = false;
   function bind() {
+    if (bound) { return; }
+    bound = true;
     document.addEventListener("click", function (ev) {
       var t = ev.target;
       var el = t;
@@ -2469,6 +2582,7 @@ why:"鞋分在门内外、鞋底是湿泥、门缝被塞了纸条——三条都
     if (a === "newgame") { view = "setup"; window.__setup = { role: "lin", players: 8, diff: "casual", bots: 7, botLv: 2 }; render(); return; }
     /* 遮罩里的按钮（如教程“回到标题”）不会自己消失，回标题前必须清掉，
        否则残留遮罩会盖住标题页，看起来像白屏/点不动。 */
+    if (a === "reload") { try { root.location.reload(); } catch (e0) { } return; }
     if (a === "home") { closeMask(); stopTimer(); stopBots(); view = "title"; T = null; render(); return; }
     if (a === "help") { view = "help"; render(); return; }
     if (a === "about") { view = "about"; render(); return; }
@@ -2476,8 +2590,19 @@ why:"鞋分在门内外、鞋底是湿泥、门缝被塞了纸条——三条都
 
     if (a === "resume") {
       root.WG.save.loadMain().then(function (st) {
-        if (st) { S = st; view = phaseMeta(st.phase).v; startTimer(); pumpBots(); render(); }
-        else { toast("这台设备上没有存档"); }
+        if (!st) { toast("这台设备上没有存档"); return; }
+        try {
+          S = st;
+          view = phaseMeta(st.phase).v;
+          startTimer();
+          pumpBots();
+          render();
+        } catch (e) {
+          fail("存档读到了，但恢复界面失败：" + (e && e.message ? e.message : e));
+        }
+      })["catch"](function (e) {
+        toast("读档失败");
+        fail("读档失败：" + (e && e.message ? e.message : e));
       });
       return;
     }
@@ -2852,7 +2977,9 @@ why:"鞋分在门内外、鞋底是湿泥、门缝被塞了纸条——三条都
     var s = keep.join("\n"), t;
     for (i = 0; i < TOK.length; i++) {
       t = TOK[i];
-      while (s.indexOf(t[0]) >= 0) { s = s.replace(t[0], t[1]); }
+      /* 上限守卫：替换链一旦自指会把主线程锁死，宁可留个长码也不要卡死 */
+      var gi = 0;
+      while (s.indexOf(t[0]) >= 0 && gi++ < 4000) { s = s.replace(t[0], t[1]); }
     }
     return "W1" + b64enc(s);
   }
@@ -2862,8 +2989,9 @@ why:"鞋分在门内外、鞋底是湿泥、门缝被塞了纸条——三条都
     if (s.indexOf("W1") !== 0) { return ""; }
     s = b64dec(s.slice(2));
     var i;
+    var gj = 0;
     for (i = TOK.length - 1; i >= 0; i--) {
-      while (s.indexOf(TOK[i][1]) >= 0) { s = s.replace(TOK[i][1], TOK[i][0]); }
+      while (s.indexOf(TOK[i][1]) >= 0 && gj++ < 4000) { s = s.replace(TOK[i][1], TOK[i][0]); }
     }
     var head = ["v=0", "o=- 0 0 IN IP4 127.0.0.1", "s=-", "t=0 0"];
     var lines = s.split("\n"), out = [], hasMid = false, j;
@@ -3264,6 +3392,8 @@ why:"鞋分在门内外、鞋底是湿泥、门缝被塞了纸条——三条都
     st.done = {};
     st.wall = {};
     st.iq = {};
+    st.pub = {};
+    st.given = {};
     st.accused = "";
     st.stance = "";
     st.answeredDrug = false;
@@ -3299,6 +3429,7 @@ why:"鞋分在门内外、鞋底是湿泥、门缝被塞了纸条——三条都
     st.seatAccused = {};
     st.seatStance = {};
     st.seatDrug = {};
+    st.seatGiven = {};
     st.wallLog = {};
     for (i = 0; i < seats.length; i++) {
       if (seats[i].bot) { continue; }
@@ -3381,6 +3512,7 @@ why:"鞋分在门内外、鞋底是湿泥、门缝被塞了纸条——三条都
       pos: st.pos,
       known: known, held: held, done: bud.done,
       wall: st.seatWall[sid] || {}, wallLog: st.wallLog || {},
+      pub: st.pub || {}, given: (st.seatGiven && st.seatGiven[sid]) || {},
       iq: st.seatIq[sid] || {},
       accused: st.seatAccused[sid] || "", stance: st.seatStance[sid] || "",
       flags: st.flags, extra: st.extra,
@@ -3471,7 +3603,9 @@ why:"鞋分在门内外、鞋底是湿泥、门缝被塞了纸条——三条都
       }
       if (act.k === "give") {
         if (!st.seatHeld[sid][act.i]) { return { ok: false, why: "not-held" }; }
-        st.seatHeld[sid][act.i + "_given"] = true;
+        if (!st.seatGiven) { st.seatGiven = {}; }
+        if (!st.seatGiven[sid]) { st.seatGiven[sid] = {}; }
+        st.seatGiven[sid][act.i] = true;
         root.WG.logEv(st, sid, "give", act.i, "hall");
         return { ok: true };
       }
@@ -3916,6 +4050,7 @@ why:"鞋分在门内外、鞋底是湿泥、门缝被塞了纸条——三条都
     st.seatBud = A.seatBud; st.seatHeld = A.seatHeld; st.seatWall = A.seatWall;
     st.seatIq = A.seatIq; st.seatAccused = A.seatAccused; st.seatStance = A.seatStance;
     st.seatDrug = A.seatDrug; st.wallLog = A.wallLog;
+    st.seatGiven = A.seatGiven || {};
     st.traded = A.traded; st.pierBlocked = A.pierBlocked; st.submitted = A.submitted;
     for (i = 0; i < st.seats.length; i++) {
       if (st.seats[i].bot) { continue; }
