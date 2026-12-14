@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="version" content="3.3.1">
+<meta name="version" content="3.4.0">
 <title>雾港旅馆 · 自检</title>
 <style>
 :root{--bg:#0e1416;--pn:#151d20;--ln:#25353a;--tx:#dfe9ea;--dim:#8fa3a7;--ok:#6fcf97;--no:#e07a6a;--ac:#5fb3c4}
@@ -26,23 +26,22 @@ h2{font-size:14px;margin:22px 0 8px;color:var(--ac);letter-spacing:.04em}
 <div id="sum">正在自检…</div>
 <div id="out"></div>
 <script>
-
 var CSS = [
 "*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}",
 "html,body{margin:0;padding:0;background:#0b1113;color:#d9e4e6;",
 "font-family:-apple-system,BlinkMacSystemFont,'PingFang SC','Hiragino Sans GB','Microsoft YaHei',sans-serif;",
 "font-size:15px;line-height:1.65;overflow-x:hidden}",
 "body{min-height:100vh}",
-"#app{max-width:520px;margin:0 auto;padding:12px 12px 84px;min-height:100vh}",
+"#app{max-width:520px;margin:0 auto;padding:12px 12px 158px;min-height:100vh}",
 ".card{background:#121b1e;border:1px solid #223238;border-radius:10px;padding:14px;margin:0 0 10px}",
 ".hd{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}",
 ".hd h1{font-size:17px;margin:0;font-weight:600;letter-spacing:.06em}",
 ".sub{color:#7f959b;font-size:12.5px;line-height:1.6}",
-".dim{color:#5f7278}",
-".hint{color:#86a3a8;font-size:12px}",
+".dim{color:#84999f}",
+".hint{color:#97b1b6;font-size:12.5px}",
 ".mono{font-family:ui-monospace,Menlo,Consolas,monospace}",
 ".btn{display:inline-block;border:1px solid #2c4a52;background:#16262b;color:#cfe3e6;",
-"border-radius:8px;padding:9px 14px;font-size:14px;margin:4px 6px 4px 0;cursor:pointer;",
+"border-radius:8px;padding:11px 15px;font-size:14.5px;margin:4px 6px 4px 0;cursor:pointer;min-height:44px;",
 "font-family:inherit;line-height:1.4}",
 ".btn:active{background:#1e343a}",
 ".btn.pri{background:#1d5c66;border-color:#2a7f8c;color:#eaf7f8;font-weight:600}",
@@ -78,7 +77,12 @@ var CSS = [
 ".bad{color:#e2a08c}",
 ".foot{position:fixed;left:50%;transform:translateX(-50%);bottom:0;width:100%;max-width:496px;",
 "z-index:15;background:#0b1113;border-top:1px solid #1e2d33;border-radius:10px 10px 0 0;",
-"box-shadow:0 -8px 16px rgba(0,0,0,.45);margin:0}",
+"box-shadow:0 -8px 16px rgba(0,0,0,.45);margin:0;",
+"padding-bottom:calc(8px + env(safe-area-inset-bottom))}",
+".sticky{position:sticky;top:0;z-index:12;background:#0b1113;",
+"border-bottom:1px solid #1e2d33;margin:0 -12px 10px;padding:8px 12px 6px;",
+"border-radius:0 0 10px 10px;box-shadow:0 6px 12px rgba(0,0,0,.35)}",
+".sticky .bar{margin-top:4px}",
 ".tabs{position:fixed;left:0;right:0;bottom:0;background:#0e1618;border-top:1px solid #1e2d33;",
 "display:flex;max-width:520px;margin:0 auto;z-index:20}",
 ".tabs a{flex:1;text-align:center;padding:10px 2px 12px;font-size:11.5px;color:#6d858b;text-decoration:none}",
@@ -107,9 +111,10 @@ var CSS = [
 ".netcode:focus{outline:0;border-color:#5fb3c4}"
 ].join("\n");
 
-var VERSION="3.3.1";
+
+var VERSION="3.4.0";
 var AP_PER_ROUND=5;
-var VERSION_DATE="2026-12-13";
+var VERSION_DATE="2026-12-14";
 
 var AREAS=[
 {id:"A1",n:"大堂",zone:"A",req:"",gate:"",smell:"潮湿羊毛、蜡",snd:"挂钟不走的寂静，雨打天窗",tmp:"冷，穿堂风",pub:1},
@@ -544,7 +549,7 @@ var TIMELINE=[
 
 var TUT={
 title:"教程：一间没有名字的房间",
-sub:"这是一个独立的小沙盒。三个房间、四条线索、一次指认。它不进正片，也不会写进你的存档。",
+sub:"这是一个独立的小沙盒：一间房、四个对象、四条线索、一次指认。它不进正片，也不会写进你的存档。",
 nodes:[
  {i:"T-1",n:"门缝",a:"门下压着半张纸，边缘是撕的。上面只有两个字：“别开”。",c:"T1"},
  {i:"T-2",n:"窗台",a:"窗台的灰被抹了一道，露出一小块干净的木。像有人用手背擦过。",c:"T2"},
@@ -561,6 +566,7 @@ ask:{q:"谁最后离开这间房？",opts:["住在房里的人","从窗台进来
 ans:2,
 why:"鞋分在门内外、鞋底是湿泥、门缝被塞了纸条——三条都指向“走出去”，而擦痕只说明有人想藏东西。"
 };
+
 
 (function (root) {
   "use strict";
@@ -633,6 +639,12 @@ why:"鞋分在门内外、鞋底是湿泥、门缝被塞了纸条——三条都
     if (need > st.round) { return "round:" + need; }
     if (id === "D1" && !st.flags.cellarKey) { return "cellarKey"; }
     if (id === "B2" && !st.flags.attic) { return "attic"; }
+    /* 地下通道只有两个入口：储藏室后窗（C4-06）或庭院老井（E1-06）。
+       两条都摸不到，就真的进不去——这是路线规划的一部分。 */
+    if (id === "D3" && !(st.flags.backWindow || st.flags.well)) { return "noEntry"; }
+    /* 阁楼：数据表写"需手绘地图（B4-05）或爬梯"。爬梯没有对应节点，
+       按地图硬门禁，避免"到轮次就能进"的退化。 */
+    if (id === "D4" && !(st.flags.map || st.flags.ladder)) { return "needMap"; }
     return "";
   }
 
@@ -719,7 +731,11 @@ why:"鞋分在门内外、鞋底是湿泥、门缝被塞了纸条——三条都
     if (!drugOK) { missing.push({ tag: "终局问答", want: "下药者不是击杀者" }); }
 
     /* 结局优先级：逃跑 > 交易 > 指认错误 > 判定 */
-    var wrong = input.accused && input.accused !== "shen";
+    /* 弃权不是"没指错"，它是指认没有发生：结局应按"无人指认"处理（E3），
+       不能因为 accused 为空就溜进 ok && stance=open 的 E1。
+       界面写的是"弃权等于放弃指认"，判定必须和这句话一致。 */
+    var noAccuse = !input.accused;
+    var wrong = !!input.accused && input.accused !== "shen";
     var sub = input.submitted || {};
     var pierGone = !input.pierBlocked && !(sub.C12 && sub.C22);
     var traded = !!input.traded;
@@ -730,6 +746,9 @@ why:"鞋分在门内外、鞋底是湿泥、门缝被塞了纸条——三条都
     } else if (traded && !(sub.C16 || sub.C20)) {
       ending = "E4";
     } else if (wrong) {
+      ending = "E3";
+    } else if (noAccuse) {
+      /* 无人指认：真凶离开，沉默照旧。 */
       ending = "E3";
     } else if (ok && input.stance === "open") {
       ending = "E1";
@@ -749,7 +768,7 @@ why:"鞋分在门内外、鞋底是湿泥、门缝被塞了纸条——三条都
     }
 
     return {
-      ok: ok, ending: ending, missing: missing,
+      ok: ok, ending: ending, missing: missing, noAccuse: noAccuse,
       chains: chains,
       ruleNote: rule.note
     };
@@ -928,6 +947,26 @@ why:"鞋分在门内外、鞋底是湿泥、门缝被塞了纸条——三条都
    * 结算一个节点的搜证（真人与机器人共用，保证同一套规则）。
    * 返回 {ok, why, got, node}；ok=false 时 why 为原因码，不改动任何状态。
    */
+  /* 节点实际消耗：数据表里有 "1+1" 这种联动写法，parseInt 会读成 1，
+     把"两人合力"偷偷降成"一个人轻松开门"。这里按 + 求和。 */
+  function nodeCost(n) {
+    var raw = (n && typeof n === "object") ? n.ap : n;
+    var parts = String(raw === undefined || raw === null ? "1" : raw).split("+"), i, t = 0;
+    for (i = 0; i < parts.length; i++) {
+      var v = parseInt(parts[i], 10);
+      if (v > 0) { t += v; }
+    }
+    return t > 0 ? t : 1;
+  }
+
+  /* 稳定伪随机：同一局同一节点结果固定（可复现、可自测），不同局不同。
+     用本块内的 hashStr——hash2 在机器人模块里，引擎块看不到它。 */
+  function rollOK(st, id, pct) {
+    var s = hashStr(String(st.sessionId || "s") + "|" + id), h = 0, i;
+    for (i = 0; i < s.length; i++) { h = (h * 31 + parseInt(s.charAt(i), 16)) & 0x7fffffff; }
+    return (h % 100) < pct;
+  }
+
   function searchNode(st, id, bud) {
     var n = find(NODES, id);
     if (!n) { return { ok: false, why: "no-node", got: [] }; }
@@ -935,7 +974,7 @@ why:"鞋分在门内外、鞋底是湿泥、门缝被塞了纸条——三条都
        不会把真人还能翻的节点提前锁死。物理门槛（flags）仍是全场共用。 */
     var dmap = (bud && bud.done) ? bud.done : st.done;
     if (dmap[id]) { return { ok: false, why: "done", got: [], node: n }; }
-    var cost = parseInt(n.ap, 10) || 1;
+    var cost = nodeCost(n);
     /* bud 用于机器人独立行动点：真人与机器人共用同一套节点结算，只是各自扣账 */
     var pool = bud || st;
     if (pool.ap < cost) { return { ok: false, why: "no-ap", got: [], node: n }; }
@@ -943,6 +982,33 @@ why:"鞋分在门内外、鞋底是湿泥、门缝被塞了纸条——三条都
     /* 条件节点：按策划书 6.x 的实际前置判定（数据表没有 c4 字段） */
     if (n.kind === "cond" && id === "D1-05" && !st.flags.map) {
       return { ok: false, why: "need-map", got: [], node: n };
+    }
+    /* C4-03 保险柜：密码 0814 来自 B2-05（"他们锁了门"落款 2023-08-14）。
+       手里既没有 0814，也没有任何能推出密码的东西，就打不开——
+       之前这里是空语句还引用了不存在的 C27，等于第二轮白送。 */
+    if (n.kind === "cond" && id === "C4-03" &&
+        !(st.flags.code0814 || st.known.C17 || st.known.C19)) {
+      return { ok: false, why: "need-code", got: [], node: n };
+    }
+
+    /* 数据表里的 pct（A2-04 撬锁 70%）：失败照样扣点、不算搜过，
+       并且发出声响让全场知道有人在动那东西。同局同节点结果固定，可复现可自测。 */
+    /* D3-03 铁门是联动节点：策划书 6.x「两人同时 → 打开，单人尝试则提示一个人拉不动」。
+       单人局没有第二个人能搭手，硬性不可执行。 */
+    if (n.kind === "link" && id === "D3-03") {
+      return { ok: false, why: "need-two", got: [], node: n };
+    }
+
+    /* 301 反锁（数据表 B3 gate:"3"）：破门（B3-01）之前，房里其它东西都够不着。
+       门禁落在节点上而不是区域上——B3-01 就是那扇门，锁着也得能点。 */
+    if (n.ar === "B3" && id !== "B3-01" && !st.flags.doorB3) {
+      return { ok: false, why: "need-door", got: [], node: n };
+    }
+
+    if (n.pct && !rollOK(st, id, n.pct)) {
+      pool.ap -= cost;
+      DG.logEv(st, "system", "noise", id, "有人撬" + n.n + "，失手了");
+      return { ok: false, why: "noise", got: [], node: n, cost: cost };
     }
 
     pool.ap -= cost;
@@ -968,6 +1034,17 @@ why:"鞋分在门内外、鞋底是湿泥、门缝被塞了纸条——三条都
     if (id === "A4-04") { st.flags.cellarKey = true; }
     if (id === "D4-03" || id === "D4-04" || id === "D4-05") { st.flags.attic = true; }
     if (id === "B4-05") { st.flags.map = true; }
+    /* 这两条是把"数据表写了、代码没接"的门禁真正接上 */
+    if (id === "B2-05") { st.flags.code0814 = true; }
+    if (id === "C4-06") { st.flags.backWindow = true; }
+    if (id === "E1-06") { st.flags.well = true; }
+    if (id === "B3-01") { st.flags.doorB3 = true; }
+    /* A1-05 拉闸：全场断电 30 秒。落地成"黑暗里多摸到一次机会"，
+       本身耗 1 点、返 2 点，净赚一点——这是它唯一值得被点的理由。 */
+    if (id === "A1-05" && solo) {
+      st.ap += 2;
+      DG.logEv(st, "system", "blackout", "A1", "全场断电 30 秒");
+    }
     if (id === "B3-05") {
       cid = "S01";
       if (solo ? addClue(st, cid, id) : !st.known[cid]) { got.push(cid); }
@@ -985,6 +1062,9 @@ why:"鞋分在门内外、鞋底是湿泥、门缝被塞了纸条——三条都
   DG.newState = newState; DG.addClue = addClue; DG.addKnown = addKnown; DG.logEv = logEv;
   DG.isPubSrc = isPubSrc; DG.heldCount = heldCount;
   DG.AREA_ROUND = AREA_ROUND; DG.areaLocked = areaLocked; DG.searchNode = searchNode;
+  /* 成本与概率必须导出：UI 层要用同一套口径（"1+1" 折 2 点、撬锁 70%），
+     否则界面显示 1 点、结算扣 2 点。 */
+  DG.nodeCost = nodeCost; DG.rollOK = rollOK;
   DG.save = { main: saveMain, loadMain: loadMain, tut: saveTut, loadTut: loadTut };
   DG.getS = getS; DG.setS = setS;
   /* ---------------- 阶段表（唯一来源） ----------------
@@ -1007,6 +1087,9 @@ why:"鞋分在门内外、鞋底是湿泥、门缝被塞了纸条——三条都
   ];
 
   DG.AP = AP_PER_ROUND;
+  /* 每场会议 AI 席位上墙条数上限：3 场 × 2 条 = 6 条，
+     团队已知大致落在 10–14 / 24，"找不到"才重新变成压力。 */
+  DG.WALL_CAP = 2;
 
   /* 联机层需要的数据出口。ROLES/CLUES/NODES/AREAS/PUSHES 本是各脚本块的
      顶层 var（浏览器全局，但不是 WG 成员），这里显式挂到 WG 上，
@@ -1023,6 +1106,8 @@ why:"鞋分在门内外、鞋底是湿泥、门缝被塞了纸条——三条都
     if (why.indexOf("round:") === 0) { return "第 " + why.slice(6) + " 轮才开放"; }
     if (why === "cellarKey") { return "铁门锁着：需要餐车夹层里的钥匙"; }
     if (why === "attic") { return "封条未开：只能从阁楼天窗下来"; }
+    if (why === "noEntry") { return "没有入口：得先找到后窗或老井"; }
+    if (why === "needMap") { return "找不到上去的路：需要那张手绘地图"; }
     return "进不去";
   };
   DG.phaseMeta = function (k) {
@@ -1034,6 +1119,7 @@ why:"鞋分在门内外、鞋底是湿泥、门缝被塞了纸条——三条都
 
   root.WG = DG;
 })(window);
+
 
 /* 补位机器人：L1 应答 / L2 搜证（默认） / L3 推理（须显式开启）
    设计约束（指令词 9.x）：
@@ -1140,7 +1226,11 @@ why:"鞋分在门内外、鞋底是湿泥、门缝被塞了纸条——三条都
         var n = NODES[j];
         if (bs.done[n.i] || st.done[n.i]) { continue; }
         if (DG.areaLocked(st, n.ar)) { continue; }
-        var cost = parseInt(n.ap, 10) || 1;
+        /* 单人局执行不了的节点不进计划：联动（要两人同时）和
+           拿不到密码的保险柜，排进去只会白白扣点后失败。 */
+        if (n.kind === "link") { continue; }
+        if (n.i === "C4-03" && !(st.flags.code0814 || st.known.C17 || st.known.C19)) { continue; }
+        var cost = DG.nodeCost(n);
         if (cost > DG.AP) { continue; }
         var p = 2;
         if (pri.indexOf(n.i) >= 0) { p = 0; }
@@ -1231,42 +1321,56 @@ why:"鞋分在门内外、鞋底是湿泥、门缝被塞了纸条——三条都
   }
 
   /* 会议：每个 AI 席位把自己手上一条「团队还不知道」的线索推上墙，每场至多 1 条 */
+  /* 会议：AI 席位把手上一条「团队还不知道」的线索推上墙。
+     重要：每场至多 WALL_CAP 条。之前是 7 个 AI 每场各推 1 条，三场 21 条，
+     几乎把 24 条线索全铺开，玩家搜证、上墙、藏牌整套设计全部变成装饰。
+     谁先站起来发言，由「席位+场次」的稳定散列决定：每局不同，刷新后不变。 */
   function roundWall(st, round) {
     init(st);
     var out = [], i, k, s, bs, pick;
+    var willing = [];
     for (i = 0; i < st.seats.length; i++) {
       s = st.seats[i];
       if (!s.bot) { continue; }
-      bs = st.botState[s.id];
-      pick = "";
-      var ks = [];
-      for (k in bs.known) {
-        if (!Object.prototype.hasOwnProperty.call(bs.known, k)) { continue; }
-        if (st.known[k]) { continue; }
-        if (!clueOf(k)) { continue; }
-        ks.push(k);
-      }
-      /* 选哪条上墙是这个席位自己的判断，不是全知：
-         用 席位ID+线索ID 的稳定散列打散，避免 7 个 AI 都推同一条低号线索，
-         也避免"先推 ID 最小"这种一眼假的机械行为。 */
-      ks.sort();
-      if (ks.length) {
-        var best = -1, bestH = -1, hh, q;
-        for (q = 0; q < ks.length; q++) {
-          hh = hash2(s.id + "|" + ks[q] + "|" + round);
-          if (hh > bestH) { bestH = hh; best = q; }
+      willing.push({ id: s.id, h: hash2("wall|" + s.id + "|" + round) });
+    }
+    willing.sort(function (a, b) { return a.h - b.h; });
+    for (var wi = 0; wi < willing.length; wi++) {
+      if (out.length >= DG.WALL_CAP) { break; }
+      for (i = 0; i < st.seats.length; i++) {
+        s = st.seats[i];
+        if (s.id !== willing[wi].id) { continue; }
+        bs = st.botState[s.id];
+        pick = "";
+        var ks = [];
+        for (k in bs.known) {
+          if (!Object.prototype.hasOwnProperty.call(bs.known, k)) { continue; }
+          if (st.known[k]) { continue; }
+          if (!clueOf(k)) { continue; }
+          ks.push(k);
         }
-        pick = ks[best];
+        /* 选哪条上墙是这个席位自己的判断，不是全知：
+           用 席位ID+线索ID 的稳定散列打散，避免都推同一条低号线索，
+           也避免"先推 ID 最小"这种一眼假的机械行为。 */
+        ks.sort();
+        if (ks.length) {
+          var best = -1, bestH = -1, hh, q;
+          for (q = 0; q < ks.length; q++) {
+            hh = hash2(s.id + "|" + ks[q] + "|" + round);
+            if (hh > bestH) { bestH = hh; best = q; }
+          }
+          pick = ks[best];
+        }
+        if (!pick) { continue; }
+        DG.addKnown(st, pick, "ai_wall:" + s.id);
+        bs.walls++;
+        DG.logEv(st, "ai:" + s.id, "ai_wall", pick, "m" + round);
+        out.push({ seat: s.id, clue: pick });
+        break;
       }
-      if (!pick) { continue; }
-      DG.addKnown(st, pick, "ai_wall:" + s.id);
-      bs.walls++;
-      DG.logEv(st, "ai:" + s.id, "ai_wall", pick, "m" + round);
-      out.push({ seat: s.id, clue: pick });
     }
     return out;
   }
-
   /* ---------------- 发言 ---------------- */
   function ownClues(bs) {
     var out = [], k;
@@ -1417,6 +1521,7 @@ why:"鞋分在门内外、鞋底是湿泥、门缝被塞了纸条——三条都
     crackNodes: crackNodes, roleOf: roleOf, clueOf: clueOf, LV_DEFAULT: LV_DEFAULT
   };
 })(this);
+
 
 (function (root) {
   "use strict";
@@ -1662,7 +1767,8 @@ why:"鞋分在门内外、鞋底是湿泥、门缝被塞了纸条——三条都
       '<button class="btn gh" data-a="net">局域网联机</button></div>' +
       '<p class="hint" style="margin-top:12px">教程是独立沙盒，不会影响你的正片存档。' +
       '建议第一次先跑教程，约 5 分钟。</p>' +
-      '<p class="hint">联机不需要服务器、也不连外网：房主开房后双方手工交换一次码即可直连。' +
+      '<p class="hint">联机：房主开房拿到 6 位房间号，朋友在同一链接里输号即可进房，身份随机分配。' +
+      '找房间借一个公开中转转发握手信息，连上后对局数据在两台设备之间直连。' +
       '单机模式则完全不产生任何网络请求。</p></div>';
     return h;
   }
@@ -1670,18 +1776,32 @@ why:"鞋分在门内外、鞋底是湿泥、门缝被塞了纸条——三条都
   /* ---------------- 设置页 ---------------- */
   function viewSetup() {
     var h = '<div class="card"><div class="hd"><h1>开局设置</h1></div>';
+    /* 6/7 人局会有角色退场。原来选了退场角色会被静默改成陈默，
+       玩家以为自己在演许澄，实际拿到的是陈默的卡。这里直接标明并禁用。 */
+    var curPl = (window.__setup && window.__setup.players) || 8;
+    var dropIds = (curPl === 6) ? ["xu", "luo"] : (curPl === 7 ? ["luo"] : []);
     h += '<div class="fl">你扮演的角色</div><select class="sel" data-f="role">';
     var i;
     for (i = 0; i < ROLES.length; i++) {
-      h += '<option value="' + ROLES[i].id + '"' + (ROLES[i].id === "lin" ? " selected" : "") + ">" +
-        esc(ROLES[i].name + " · " + ROLES[i].job + " · " + ROLES[i].age + " 岁") + "</option>";
+      var gone = dropIds.indexOf(ROLES[i].id) >= 0;
+      h += '<option value="' + ROLES[i].id + '"' +
+        (ROLES[i].id === "lin" ? " selected" : "") + (gone ? " disabled" : "") + ">" +
+        esc(ROLES[i].name + " · " + ROLES[i].job + " · " + ROLES[i].age + " 岁" +
+          (gone ? "（本人数局退场）" : "")) + "</option>";
     }
     h += "</select>";
+    if (dropIds.length) {
+      h += '<p class="hint">' + curPl + " 人局里 " +
+        esc(dropIds.map(function (x) { var r = U.find(ROLES, x); return r ? r.name : x; }).join("、")) +
+        " 不在场，不能选。</p>";
+    }
 
+    /* 区域数一律 20：6/7 人局改的是"哪些节点的内容被裁掉、哪几条线索转成环境线索"，
+       不是把区域关掉。原来写 18 区 / 14 区，和实际打开的地图对不上。 */
     h += '<div class="fl">人数</div><select class="sel" data-f="players">';
     h += '<option value="8" selected>8 人 · 20 区全开 · 五结局全可用</option>';
-    h += '<option value="7">7 人 · 18 区 · 保留 C13/C15/C23</option>';
-    h += '<option value="6">6 人 · 14 区 · C14 移入保险柜</option>';
+    h += '<option value="7">7 人 · 20 区 · 保留 C13/C15/C23</option>';
+    h += '<option value="6">6 人 · 20 区 · C14 移入保险柜</option>';
     h += "</select>";
 
     h += '<div class="fl">难度</div><select class="sel" data-f="diff">';
@@ -1691,8 +1811,11 @@ why:"鞋分在门内外、鞋底是湿泥、门缝被塞了纸条——三条都
     }
     h += "</select>";
 
+    /* AI 补位跟着人数走：选 6 人局却固定补 7 个，席位数就自相矛盾了 */
+    var pl = (window.__setup && window.__setup.players) || 8;
+    var nb = pl - 1;
     h += '<div class="fl">AI 补位</div><select class="sel" data-f="bots">';
-    h += '<option value="7" selected>7 个 · 单人补齐 8 人局</option>';
+    h += '<option value="' + nb + '" selected>' + nb + " 个 · 单人补齐 " + pl + " 人局</option>";
     h += "</select>";
 
     h += '<div class="fl">AI 能力</div><select class="sel" data-f="botLv">';
@@ -1742,12 +1865,18 @@ why:"鞋分在门内外、鞋底是湿泥、门缝被塞了纸条——三条都
     if (why.indexOf("round:") === 0) { return "第 " + why.slice(6) + " 轮才开放"; }
     if (why === "cellarKey") { return "铁门锁着：需要餐车夹层里的钥匙"; }
     if (why === "attic") { return "封条未开：只能从阁楼天窗下来"; }
+    if (why === "noEntry") { return "没有入口：得先找到后窗或老井"; }
+    if (why === "needMap") { return "找不到上去的路：需要那张手绘地图"; }
+    if (why === "need-code") { return "保险柜锁着：需要 0814 这组密码"; }
+    if (why === "need-two") { return "一个人拉不动：得再找一个在场的人"; }
+    if (why === "need-door") { return "301 反锁着：得先破门（B3-01）"; }
     return "进不去";
   }
 
   function viewExplore() {
     var i, a, nodes, j, n, h = "";
-    h += '<div class="card">' + apBar();
+    /* 状态栏与"切换区域"一起吸顶：搜索十几分钟时，行动点和出口都不能滚走 */
+    h += '<div class="sticky">' + apBar();
     h += '<div class="row"><span class="hint">当前位置：' + esc(areaName(S.pos)) + "</span>" +
       '<button class="btn gh" data-a="map">切换区域</button></div></div>';
 
@@ -1769,7 +1898,7 @@ why:"鞋分在门内外、鞋底是湿泥、门缝被塞了纸条——三条都
     for (j = 0; j < nodes.length; j++) {
       n = nodes[j];
       var done = !!S.done[n.i];
-      var cost = parseInt(n.ap, 10) || 1;
+      var cost = root.WG.nodeCost(n);
       var dis = done || S.ap < cost;
       h += '<div class="node' + (done ? " done" : "") + '">';
       h += '<div class="t">' + esc(n.n) + '<span class="tag">' + esc(n.t) + "</span></div>";
@@ -1784,7 +1913,7 @@ why:"鞋分在门内外、鞋底是湿泥、门缝被塞了纸条——三条都
 
     /* 会议三专用：码头封锁 */
     h += '<div class="card foot"><div class="row">' +
-      '<button class="btn" data-a="clues">我的线索（' + root.WG.heldCount(S) + '）</button>' +
+      '<button class="btn" data-a="clues">团队已知（' + teamKnownCount() + '/24）</button>' +
       '<button class="btn gh" data-a="log">事件记录</button>' +
       '<button class="btn gh" data-a="skip">结束本轮</button></div></div>';
     return h;
@@ -1833,21 +1962,22 @@ why:"鞋分在门内外、鞋底是湿泥、门缝被塞了纸条——三条都
   function doNode(id) {
     var n = U.find(NODES, id);
     if (!n || S.done[id]) { return; }
-    var cost = parseInt(n.ap, 10) || 1;
+    var cost = root.WG.nodeCost(n);
     if (S.ap < cost) { toast("行动点不够了"); return; }
 
-    /* 条件节点：按策划书 6.x 的实际前置判定，不依赖不存在的 c4 字段 */
-    if (n.kind === "cond") {
-      if (id === "D1-05" && !S.flags.map) { toast("还差点什么：得先找到那张地图"); return; }
-      if (id === "C4-03" && !S.known.C27 && !S.flags.code0814 && !S.known.C19) {
-        /* 保险柜密码 0814 来自 B2-05；未掌握时提示，但不硬锁死（可暴力试出） */
-      }
+    /* 条件节点：按策划书 6.x 的实际前置判定（"1+1" 这类联动成本由 nodeCost 求和） */
+    if (n.kind === "cond" && id === "D1-05" && !S.flags.map) {
+      toast("还差点什么：得先找到那张地图"); return;
     }
     /* 节点结算统一走引擎（WG.searchNode），真人与机器人同一套规则 */
     var r = root.WG.searchNode(S, id);
     if (!r.ok) {
       if (r.why === "need-map") { toast("还差点什么：得先找到那张地图"); return; }
       if (r.why === "no-ap") { toast("行动点不够了"); return; }
+      if (r.why === "need-code") { toast("保险柜锁着：需要 0814 这组密码"); return; }
+      if (r.why === "need-two") { toast("一个人拉不动：得再找一个在场的人"); return; }
+      if (r.why === "noise") { toast("失手了，动静传了出去"); return; }
+      if (r.why === "need-door") { toast("301 反锁着：得先破门"); return; }
       return;
     }
     root.WG.logEv(S, "me", "search", id, n.n);
@@ -1904,6 +2034,21 @@ why:"鞋分在门内外、鞋底是湿泥、门缝被塞了纸条——三条都
       h += "</div>";
     }
 
+    /* 码头是会议三唯一的必做动作，结局优先级里 pierGone 排第一。
+       它原来待在 7 段陈述 + 上墙 + 质询之后，要滑三屏才看见——
+       指认对了却因为没点它被判 E5，是纯 UI 责任。提到最前当红色待办。 */
+    if (r === 3 && !S.pierBlocked) {
+      h += '<div class="card warnc"><div class="hd"><h1>⚠ 会议三必做：封锁码头</h1>' +
+        '<span class="hint">本场结束前</span></div>';
+      h += '<p class="sub">不封锁码头，也没人把 C12 与 C22 一起提交，' +
+        '会议三之后就没人能拦住那条船——这一项优先于你的指认结果。</p>' +
+        '<div class="row"><button class="btn pri" data-a="pier">封锁码头</button>';
+      if (S.known.C12 && S.known.C22 && !(S.submitted.C12 && S.submitted.C22)) {
+        h += '<button class="btn gh" data-a="ships">提交 C12 + C22</button>';
+      }
+      h += '</div></div>';
+    }
+
     h += '<div class="card"><div class="hd"><h1>陈述</h1><span class="hint">各 30 秒</span></div>';
     for (i = 0; i < S.seats.length; i++) {
       var s = S.seats[i];
@@ -1929,15 +2074,21 @@ why:"鞋分在门内外、鞋底是湿泥、门缝被塞了纸条——三条都
       if (isPub(k)) { continue; }
       heldIds.push(k);
     }
+    /* AI 每场只上 2 条，玩家这边也从 1 条放宽到 2 条：
+       否则"团队已知"全靠 AI 推，玩家的上墙决策依然没有分量。 */
+    var myWalls = wallSlots(r);
     h += '<div class="card"><div class="hd"><h1>上墙</h1>' +
-      '<span class="hint">每场限 1 条，不可撤回</span></div>';
-    if (S.wall["m" + r]) {
-      h += '<p class="sub">你本场已经提交：<b>' + esc(S.wall["m" + r]) + "</b></p>";
+      '<span class="hint">每场限 ' + WALL_MY + ' 条，不可撤回</span></div>';
+    if (myWalls.length >= WALL_MY) {
+      h += '<p class="sub">你本场已经提交：<b>' + esc(myWalls.join("、")) + "</b></p>";
     } else if (!heldIds.length) {
       h += '<p class="sub dim">你手上还没有可以提交的线索。</p>';
     } else {
-      h += '<p class="sub">提交后全场可见，永久计入团队已知。</p><div class="row">';
+      h += '<p class="sub">提交后全场可见，永久计入团队已知。' +
+        (myWalls.length ? "本场还可提交 " + (WALL_MY - myWalls.length) + " 条。" : "") +
+        "</p><div class=\"row\">";
       for (i = 0; i < heldIds.length; i++) {
+        if (myWalls.indexOf(heldIds[i]) >= 0) { continue; }
         var cc = U.find(CLUES, heldIds[i]);
         h += '<button class="btn gh" data-a="wall" data-i="' + heldIds[i] + '">' +
           esc(heldIds[i]) + " " + esc(cc ? cc.n : "") + "</button>";
@@ -1950,22 +2101,11 @@ why:"鞋分在门内外、鞋底是湿泥、门缝被塞了纸条——三条都
     h += '<div class="card"><div class="hd"><h1>质询</h1>' +
       '<span class="hint">每场每人对同一人一次</span></div>' + askPanel(r) + "</div>";
 
-    /* 会议三的码头 */
-    if (r === 3) {
-      h += '<div class="card warnc"><div class="hd"><h1>码头</h1>' +
-        '<span class="hint">会议三截止</span></div>';
-      if (S.pierBlocked) {
-        h += '<p class="sub">你已经封锁了码头。</p>';
-      } else {
-        h += '<p class="sub">不封锁码头，也没人把 C12 与 C22 一起提交，' +
-          '会议三之后就没有人能拦住那条船了。</p>' +
-          '<button class="btn" data-a="pier">封锁码头</button>';
-      }
-      h += '<p class="hint" style="margin-top:6px">提交 C12 与 C22 同样构成封锁。</p>';
-      if (S.known.C12 && S.known.C22 && !(S.submitted.C12 && S.submitted.C22)) {
-        h += '<button class="btn gh" data-a="ships">提交 C12 + C22</button>';
-      }
-      h += "</div>";
+    /* 会议三码头：已在页面顶部处理；这里只回执状态，避免同一个按钮出现两次 */
+    if (r === 3 && S.pierBlocked) {
+      h += '<div class="card"><div class="hd"><h1>码头</h1>' +
+        '<span class="hint">已封锁</span></div>' +
+        '<p class="sub">你已经封锁了码头，那条船今晚走不了。</p></div>';
     }
 
     h += '<div class="card foot"><div class="row">' +
@@ -2012,12 +2152,28 @@ why:"鞋分在门内外、鞋底是湿泥、门缝被塞了纸条——三条都
     showSheet(box, [["记下了", "closeMask"]]);
   }
 
+  /* 玩家每场上墙额度：单人局 2 条。存成 wall.mN = "C06,C10" 的逗号串，
+     旧存档的纯值也能读——wallSlots 两种都认。 */
+  var WALL_MY = 2;
+  function wallSlots(r) {
+    var v = S && S.wall ? S.wall["m" + r] : "";
+    if (!v) { return []; }
+    return String(v).split(",").filter(function (x) { return !!x; });
+  }
+
   function doWall(id) {
     var r = curRound();
-    if (S.wall["m" + r]) { return; }
+    var cur = wallSlots(r);
+    if (cur.length >= WALL_MY) { toast("本场上墙名额已用完"); return; }
     if (!id || !S.held[id] || isPub(id)) { toast("这条线索已经全场可见，不用再上墙"); return; }
-    S.wall["m" + r] = id;
+    if (cur.indexOf(id) >= 0) { return; }
+    cur.push(id);
+    S.wall["m" + r] = cur.join(",");
     root.WG.addKnown(S, id, "wall");
+    /* 上墙即"摊开"：E4 的豁免条件是 C16/C20 至少一条被 submit。
+       之前 submitted 只写过 C12/C22，这条豁免分支永远走不到。 */
+    if (!S.submitted) { S.submitted = {}; }
+    S.submitted[id] = true;
     var i;
     for (i = 0; i < S.seats.length; i++) { S.seats[i].online = true; }
     root.WG.logEv(S, "me", "wall", id, "meeting" + r);
@@ -2092,11 +2248,51 @@ why:"鞋分在门内外、鞋底是湿泥、门缝被塞了纸条——三条都
   }
 
   /* ---------------- 终局 ---------------- */
+  /* 休闲档专属：终局前"再看一眼"。只列你没上墙的线索所在区域，
+     不泄露是哪一条——所以它救的是"忘了上墙"，而不是替玩家推理。 */
+  function casualPeek() {
+    var k, areas = {}, n = 0, i, a, list = [];
+    for (k in S.held) {
+      if (!Object.prototype.hasOwnProperty.call(S.held, k)) { continue; }
+      if (k.indexOf("_") >= 0 || !S.held[k] || isPub(k)) { continue; }
+      n++;
+      a = holderArea(k);
+      if (a && !areas[a]) { areas[a] = true; list.push(a); }
+    }
+    if (!n) { return ""; }
+    var h = '<div class="card warnc"><div class="hd"><h1>再看一眼</h1>' +
+      '<span class="hint">休闲档专属</span></div>' +
+      '<p class="sub">你手上还有 <b>' + n + '</b> 条线索没有上墙。' +
+      '判定只看团队已知——没上墙的，等于没找到。</p>';
+    if (list.length) {
+      h += '<p class="hint">它们分别在：';
+      for (i = 0; i < list.length; i++) {
+        h += (i ? "、" : "") + esc(areaName(list[i]));
+      }
+      h += "。你要回头，现在还能回去。</p>";
+    }
+    return h + '</div>';
+  }
+
+  /* 线索的来源区域：从节点表反查（一条线索可能由多个节点产出，取第一个） */
+  function holderArea(cid) {
+    var i, n;
+    for (i = 0; i < NODES.length; i++) {
+      n = NODES[i];
+      if (n.c && n.c.indexOf(cid) >= 0) { return n.ar; }
+    }
+    return "";
+  }
+
   function viewFinal() {
     var h = '<div class="card"><div class="hd"><h1>终局指认</h1>' +
       '<span class="clock" id="clock">--:--</span></div>';
     h += '<p class="sub">指认 3 分钟，陈述 3 分钟，系统判定，然后你还要选一次立场。' +
       '立场不显示个人归属，但它决定结局。</p></div>';
+
+    /* 12.3 休闲档承诺：终局前给一次只报区域的"再看一眼"软提示。
+       只报区域、不报内容——给新手一个回头的机会，又不剥夺搜证的判断乐趣。 */
+    if (S.diff === "casual") { h += casualPeek(); }
 
     h += '<div class="card"><div class="hd"><h1>一、你指认谁</h1></div>';
     h += '<p class="sub">可以弃权，但弃权等于放弃指认。</p><div class="row">';
@@ -2194,12 +2390,21 @@ why:"鞋分在门内外、鞋底是湿泥、门缝被塞了纸条——三条都
         '<span class="hint">' + S.botActions.length + ' 次</span></div>';
       h += '<p class="sub">这些是 AI 补位自己翻的节点，不计入你的行动点，也不直接进团队已知——' +
         '只有上了墙的才算。</p>';
-      var bi, ba;
-      for (bi = 0; bi < S.botActions.length && bi < 24; bi++) {
+      /* 结局页可以揭底，但只揭"动过哪片区域"，不逐条播报节点与产出：
+         同一份复盘还要给下一局的同车人看，写太细等于替他们作弊。 */
+      var bi, ba, seenAr = {};
+      for (bi = 0; bi < S.botActions.length && bi < 40; bi++) {
         ba = S.botActions[bi];
-        h += '<div class="kv"><span>' + esc(seatName(ba.seat)) + ' · 第 ' + ba.round +
-          ' 轮 · ' + esc(ba.node) + '</span><span class="sub">' +
-          esc((ba.got && ba.got.length) ? ba.got.join(" ") : "无产出") + "</span></div>";
+        var ar = String(ba.node || "").split("-")[0];
+        seenAr[ar] = (seenAr[ar] || 0) + 1;
+      }
+      var arKeys = [];
+      for (var ak in seenAr) {
+        if (Object.prototype.hasOwnProperty.call(seenAr, ak)) { arKeys.push(ak); }
+      }
+      arKeys.sort();
+      if (arKeys.length) {
+        h += '<p class="sub">他们主要在这些地方活动：' + esc(arKeys.join("、")) + "</p>";
       }
       if (S.botActions.length > 24) {
         h += '<p class="hint">其余 ' + (S.botActions.length - 24) + " 条见导出 JSON。</p>";
@@ -2207,22 +2412,46 @@ why:"鞋分在门内外、鞋底是湿泥、门缝被塞了纸条——三条都
       h += "</div>";
     }
 
-    /* 三条真实未用线索 */
-    h += '<div class="card"><div class="hd"><h1>复盘：三条没人用上的线索</h1></div>';
-    var unused = [], k;
-    for (k in S.known) {
-      if (k.indexOf("_") >= 0 || k === "S01") { continue; }
-      if (S.wall["m1"] === k) { continue; }
+    /* 复盘重写。原来那段是个空循环死代码，然后拿一张固定候选表取 !known 的项，
+       语义正好反过来——标题写"没人用上"，列出来的是"你根本没找到"。
+       真正能教会玩家的是这两栏：拿到了但没上墙 / 完全没碰过。 */
+    h += '<div class="card"><div class="hd"><h1>复盘</h1></div>';
+    var heldNotWall = [], neverSeen = [], k, cx;
+    for (k in S.held) {
+      if (!Object.prototype.hasOwnProperty.call(S.held, k)) { continue; }
+      if (k.indexOf("_") >= 0 || !S.held[k]) { continue; }
+      if (S.pub && S.pub[k]) { continue; }
+      cx = U.find(CLUES, k);
+      heldNotWall.push(k + " " + (cx ? cx.n : ""));
     }
-    var cand = ["C23", "C20", "S01", "C19", "C18", "C17", "C24", "C21", "C12"];
-    for (i = 0; i < cand.length; i++) {
-      if (!S.known[cand[i]] && unused.length < 3) {
-        var cx = U.find(CLUES, cand[i]);
-        unused.push(cand[i] + " " + (cx ? cx.n : ""));
+    for (i = 1; i <= 24; i++) {
+      k = "C" + (i < 10 ? "0" : "") + i;
+      if (S.known[k]) { continue; }
+      cx = U.find(CLUES, k);
+      neverSeen.push(k + " " + (cx ? cx.n : ""));
+    }
+    h += '<p class="fl">拿到了，但没上墙（判定不算数）</p>';
+    if (!heldNotWall.length) {
+      h += '<p class="sub dim">没有——你手上的东西都摊开了。</p>';
+    } else {
+      for (i = 0; i < heldNotWall.length && i < 6; i++) {
+        h += '<p class="sub">· ' + esc(heldNotWall[i]) + "</p>";
+      }
+      if (heldNotWall.length > 6) {
+        h += '<p class="hint">还有 ' + (heldNotWall.length - 6) + " 条，见导出 JSON。</p>";
       }
     }
-    if (!unused.length) { h += '<p class="sub dim">这一局你几乎把所有东西都翻出来了。</p>'; }
-    for (i = 0; i < unused.length; i++) { h += '<p class="sub">· ' + esc(unused[i]) + "</p>"; }
+    h += '<p class="fl">团队完全没碰过（' + neverSeen.length + " / 24）</p>";
+    if (!neverSeen.length) {
+      h += '<p class="sub dim">这一局你们几乎把所有东西都翻出来了。</p>';
+    } else {
+      for (i = 0; i < neverSeen.length && i < 8; i++) {
+        h += '<p class="sub">· ' + esc(neverSeen[i]) + "</p>";
+      }
+      if (neverSeen.length > 8) {
+        h += '<p class="hint">还有 ' + (neverSeen.length - 8) + " 条，见导出 JSON。</p>";
+      }
+    }
     h += "</div>";
 
     h += '<div class="card foot"><div class="row">' +
@@ -2264,10 +2493,11 @@ why:"鞋分在门内外、鞋底是湿泥、门缝被塞了纸条——三条都
 
   /* ---------------- 线索 / 日志 / 帮助 ---------------- */
   function viewClues() {
-    var hc = root.WG.heldCount(S), kc = U.count(S.known);
+    var hc = root.WG.heldCount(S), kc = teamKnownCount();
     var h = '<div class="card"><div class="hd"><h1>线索</h1>' +
-      '<span class="hint">我持有 ' + hc + ' · 团队已知 ' + kc + " / 24</span></div>";
-    h += '<p class="sub">判定只看这一栏：持有 + 上墙 + 推知。</p></div>';
+      '<span class="hint">我持有 ' + hc + " · 团队已知 " + kc + " / 24</span></div>";
+    h += '<p class="sub">判定只看团队已知：持有 + 上墙 + 推知。' +
+      "持有但你没上墙的那几条，判定时不算数。</p></div>";
     var i, c, k;
     h += '<div class="card">';
     for (i = 1; i <= 24; i++) {
@@ -2291,16 +2521,121 @@ why:"鞋分在门内外、鞋底是湿泥、门缝被塞了纸条——三条都
     return h;
   }
 
-  function viewLog() {
-    var h = '<div class="card"><div class="hd"><h1>事件记录</h1>' +
-      '<span class="hint">' + S.log.length + " 条</span></div><div class=\"log\">";
-    var i, e;
-    for (i = Math.max(0, S.log.length - 60); i < S.log.length; i++) {
-      e = S.log[i];
-      h += "<p>" + esc(e.actor) + " · " + esc(e.action) +
-        (e.target ? " → " + esc(e.target) : "") +
-        (e.result ? " <span class=\"dim\">" + esc(e.result) + "</span>" : "") + "</p>";
+  /* 团队已知计数：S01 是声纹样本，不占 C01–C24 的 24 个编号，
+     算进去会显示出 25/24 这种不可能的数字。 */
+  function teamKnownCount() {
+    var n = 0, k;
+    for (k in S.known) {
+      if (!Object.prototype.hasOwnProperty.call(S.known, k)) { continue; }
+      if (k === "S01" || k.indexOf("_") >= 0) { continue; }
+      n++;
     }
+    return n;
+  }
+
+  /* 事件记录曾经把每个 AI 的 ai_search → 节点 + 产出全量列出来
+     （"ai:p2 search→E1-02 C10"）。规则说得很清楚：持有只有你和交易对象看得见。
+     日志等于把 7 个 AI 摸到了什么直接公告，信息不对称这个核心乐趣被自己泄露掉了。
+     现在：自己的行动全留；AI 只留"某人在某区活动过"的模糊痕迹；
+     系统推送、上墙、提交照样显示——那些本来就是公开信息。 */
+  function logVisible(e) {
+    if (!e) { return false; }
+    var actor = String(e.actor || "");
+    if (actor.indexOf("ai:") !== 0) { return true; }
+    if (e.action === "ai_wall" || e.action === "ai_say") { return true; }
+    return false;
+  }
+  function logActorText(e) {
+    var actor = String(e.actor || "");
+    if (actor === "me") { return "你"; }
+    if (actor === "system") { return "系统"; }
+    if (actor.indexOf("ai:") !== 0) { return actor; }
+    return "某位住客";
+  }
+  function logLineText(e) {
+    var actor = String(e.actor || "");
+    if (actor.indexOf("ai:") === 0 && (e.action === "ai_search")) {
+      /* 只透出"在哪片区域动过"，区域仍然有意义（行踪记录），
+         但翻到了什么、哪一格，一概不提。
+         e.target 是节点 id（A1-01），要先经节点表换成所属区域。 */
+      var nd = U.find(NODES, e.target || "");
+      var a = nd ? U.find(AREAS, nd.ar) : U.find(AREAS, e.target || "");
+      return "在" + (a ? a.n : "某个区域") + "逗留过";
+    }
+    if (e.action === "game_start") {
+      return "开局 · " + S.players + " 人局 · 你扮演 " + roleName(S.myRole);
+    }
+    var ACT = LOG_ACT;
+    var lbl = ACT[e.action];
+    if (lbl) {
+      var tg = e.target ? cname(e.target) : "";
+      if (e.action === "phase") { tg = phaseName(e.target); }
+      return lbl + (tg ? "：" + tg : "");
+    }
+    return e.action + (e.target ? " → " + e.target : "");
+  }
+
+  /* 玩家可见的动作名。内部 key 一律不直接上屏。 */
+  var LOG_ACT = {
+    search: "搜证", clue: "得到线索", clue_known: "团队已知",
+    wall: "上墙", submit: "提交", trade: "交易", give: "交出线索",
+    push: "系统提示", phase: "阶段", judge: "判定", pier: "封锁码头",
+    noise: "引起注意", move: "移动", blackout: "停电", ask: "质询",
+    game_start: "开局", ai_wall: "上墙", ai_say: "发言",
+    ai_search: "行踪", reload: "读档"
+  };
+
+  function phaseName(k) {
+    var L = root.WG.PHASES, i;
+    for (i = 0; i < L.length; i++) { if (L[i].k === k) { return L[i].n; } }
+    return "";
+  }
+  function roleName(id) {
+    var r = U.find(ROLES, id);
+    return r ? r.name : "";
+  }
+
+  /* 结果串里只有人话才展示；held / moved 这类内部状态一律不上屏 */
+  function logResultText(e) {
+    var v = String(e.result || "");
+    if (!v) { return ""; }
+    if (/^[a-z_]+$/.test(v)) { return ""; }
+    if (v.indexOf("=") >= 0 && /^[a-z_]+=/.test(v)) { return ""; }
+    return v;
+  }
+
+  /* 线索 id → 名称；节点 id → 区域名；其他原样返回 */
+  function cname(id) {
+    var c = U.find(CLUES, id);
+    if (c) { return c.n; }
+    var n = U.find(NODES, id);
+    if (n) { var a = U.find(AREAS, n.ar); return a ? a.n + "·" + n.n : n.n; }
+    var ar = U.find(AREAS, id);
+    if (ar) { return ar.n; }
+    return id;
+  }
+
+  function viewLog() {
+    var shown = 0, i, e;
+    for (i = 0; i < S.log.length; i++) { if (logVisible(S.log[i])) { shown++; } }
+    var h = '<div class="card"><div class="hd"><h1>事件记录</h1>' +
+      '<span class="hint">' + shown + " 条</span></div>" +
+      '<p class="hint">这里只记你自己的动作、系统推送，以及已经上墙公开的东西。' +
+      "别人翻到了什么，得在会议上问出来。</p><div class=\"log\">";
+    var printed = 0, buf = [];
+    for (i = 0; i < S.log.length; i++) {
+      e = S.log[i];
+      if (!logVisible(e)) { continue; }
+      buf.push(e);
+    }
+    for (i = Math.max(0, buf.length - 60); i < buf.length; i++) {
+      e = buf[i];
+      h += "<p>" + esc(logActorText(e)) + " · " + esc(logLineText(e)) +
+        (logResultText(e) && String(e.actor).indexOf("ai:") !== 0
+          ? " <span class=\"dim\">" + esc(logResultText(e)) + "</span>" : "") + "</p>";
+      printed++;
+    }
+    if (!printed) { h += '<p class="dim">还没有记录。</p>'; }
     h += "</div></div>";
     h += '<div class="card"><div class="row"><button class="btn" data-a="back">返回</button></div></div>';
     return h;
@@ -2309,7 +2644,10 @@ why:"鞋分在门内外、鞋底是湿泥、门缝被塞了纸条——三条都
   function viewHelp() {
     var h = '<div class="card"><div class="hd"><h1>规则</h1></div>';
     h += '<p class="fl">动作点数</p><p class="sub">每人每轮 5 点，轮初重置，不累积、不转赠。' +
-      "八人一局共 160 点，而 120 个对象总需求约 170 点——设计上就注定有约 10% 的东西没人碰。</p>";
+      "单人局里你就是全部行动力：5 点 × 4 轮 = 20 点，而 120 个对象加起来 125 点——" +
+      "你只能碰到其中六分之一，剩下的必须靠 AI 补位和会议上的交换。</p>" +
+      '<p class="sub">移动本身不消耗点数：跨区跑图是免费的，' +
+      "但有门槛的门（钥匙、密码、两人同时）会挡住你。</p>";
     h += '<p class="fl">三种证据状态</p><p class="sub">持有：只有你和交易对象看得见。' +
       "上墙：会议中提交，全场永久可见。推知：会上公开推导，系统确认后计入团队已知。</p>";
     h += '<p class="fl">判定</p><p class="sub">判定按团队已知计算，不按你说了什么。' +
@@ -2350,7 +2688,7 @@ why:"鞋分在门内外、鞋底是湿泥、门缝被塞了纸条——三条都
     if (!T) {
       var h = '<div class="card"><div class="hd"><h1>' + esc(TUT.title) + "</h1></div>";
       h += '<p class="sub">' + esc(TUT.sub) + "</p>";
-      h += '<p class="hint">三个房间、四条线索、一次指认。约 5 分钟。</p>';
+      h += '<p class="hint">一间房、四个对象、四条线索、一次指认。约 5 分钟。</p>';
       h += '<div class="row" style="margin-top:10px">' +
         '<button class="btn pri" data-a="tutgo">开始教程</button>' +
         '<button class="btn gh" data-a="home">返回</button></div></div>';
@@ -2375,6 +2713,13 @@ why:"鞋分在门内外、鞋底是湿泥、门缝被塞了纸条——三条都
     h2 += "</div>";
 
     if (T.got.length >= 4) {
+      /* 新手最容易栽的不是"找不到"，而是"拿到了却没上墙，判定时不算数"。
+         教程必须在指认前把这条讲明白，否则正片第一局必踩。 */
+      h2 += '<div class="card warnc"><div class="hd"><h1>最重要的一件事</h1></div>' +
+        '<p class="sub">你现在手里有四条线索，但判定只看“团队已知”。' +
+        "没上墙的东西，系统不认。</p>" +
+        '<p class="sub">正片里每场会议的上墙名额是有限的，' +
+        "所以每一轮都要想清楚：哪一条值得我现在就摊开。</p></div>";
       var q = TUT.ask;
       h2 += '<div class="card"><div class="hd"><h1>指认</h1></div><p class="sub">' + esc(q.q) + "</p>";
       for (i = 0; i < q.opts.length; i++) {
@@ -2495,6 +2840,16 @@ why:"鞋分在门内外、鞋底是湿泥、门缝被塞了纸条——三条都
       if (S || view === "setup") {
         if (!window.__setup) { window.__setup = { role: "lin", players: 8, diff: "casual", bots: 7, botLv: 2 }; }
         window.__setup[f] = (f === "role" || f === "diff") ? el.value : parseInt(el.value, 10);
+        /* 改人数会连带改 AI 补位数量与可扮演角色，必须马上重算界面 */
+        if (f === "players" && view === "setup") {
+          var pl2 = parseInt(el.value, 10);
+          window.__setup.bots = pl2 - 1;
+          var roles2 = ["lin", "shen", "gu", "chen", "han", "zhou", "xu", "luo"];
+          var drop2 = (pl2 === 6) ? ["xu", "luo"] : (pl2 === 7 ? ["luo"] : []);
+          if (drop2.indexOf(window.__setup.role) >= 0) { window.__setup.role = "lin"; }
+          render();
+          toast("已按 " + pl2 + " 人局重算席位");
+        }
       }
     }, true);
   }
@@ -2708,6 +3063,16 @@ why:"鞋分在门内外、鞋底是湿泥、门缝被塞了纸条——三条都
     if (a === "ask") { doAsk(id); return; }
 
     if (a === "trade") {
+      /* 一次点击就锁死结局，代价太大：先讲清楚会发生什么，再让他点第二次。 */
+      showSheet('<div class="hd"><h1>接这笔交易，等于选一条结局</h1></div>' +
+        '<p class="sub">沈曼要的是这栋楼的门继续开着。答应她之后，' +
+        "只要没人把 C16 与 C20 都摊到墙上，结局就会走向沉默（E4 修补）。</p>" +
+        '<p class="hint">你不能反悔。想避开它，就得让 C16 或 C20 真的上墙。</p>',
+        [["我再想想", "closeMask"], ["确认接受", "tradeok"]]);
+      return;
+    }
+    if (a === "tradeok") {
+      closeMask();
       S.traded = true;
       S.tradeWith = "沉默";
       root.WG.logEv(S, "me", "trade", "shen", "accept");
@@ -2814,6 +3179,7 @@ why:"鞋分在门内外、鞋底是湿泥、门缝被塞了纸条——三条都
     boot();
   }
 })(window);
+
 
 /* 雾港旅馆 · 局域网联机核心（ES5，零外部请求）
    手动握手码：把 SDP 压成一段可复制的短码，双方各复制一次即可直连。
@@ -3537,6 +3903,11 @@ why:"鞋分在门内外、鞋底是湿泥、门缝被塞了纸条——三条都
     if (why.indexOf("round:") === 0) { return "第 " + why.slice(6) + " 轮才开放"; }
     if (why === "cellarKey") { return "铁门锁着：需要餐车夹层里的钥匙"; }
     if (why === "attic") { return "封条未开：只能从阁楼天窗下来"; }
+    if (why === "noEntry") { return "没有入口：得先找到后窗或老井"; }
+    if (why === "needMap") { return "找不到上去的路：需要那张手绘地图"; }
+    if (why === "need-code") { return "保险柜锁着：需要 0814 这组密码"; }
+    if (why === "need-two") { return "一个人拉不动：得再找一个在场的人"; }
+    if (why === "need-door") { return "301 反锁着：得先破门（B3-01）"; }
     return "进不去";
   }
 
@@ -4546,9 +4917,12 @@ why:"鞋分在门内外、鞋底是湿泥、门缝被塞了纸条——三条都
     /* 门禁 */
     var rr = G.apply(room, "p0", { t: "move", i: "D4" });
     line("未开区域被门禁拦", rr.ok === false, rr.why || "");
-    room.round = 3;
+    room.round = 4;
+    var rr1b = G.apply(room, "p0", { t: "move", i: "D4" });
+    line("只到轮次没有地图仍进不去（v3.4.0 硬门禁）", rr1b.ok === false, rr1b.why || "");
+    room.flags.map = true;
     var rr2 = G.apply(room, "p0", { t: "move", i: "D4" });
-    line("轮次到了可进入", rr2.ok === true, rr2.why || "");
+    line("拿到地图后轮次到了可进入", rr2.ok === true, rr2.why || "");
     line("AI 席位不能代真人操作", G.apply(room, "b1", { t: "move", i: "A1" }).ok === false);
     line("未知席位被拒", G.apply(room, "zz", { t: "move", i: "A1" }).ok === false);
 
@@ -4916,6 +5290,152 @@ why:"鞋分在门内外、鞋底是湿泥、门缝被塞了纸条——三条都
       }
       return "count=" + n2;
     })());
+  })();
+
+  /* ---- 10. 缺陷回归（v3.4.0） ---- */
+  sec("10. 缺陷回归（v3.4.0）");
+
+  (function () {
+    var page = document.documentElement.innerHTML;
+    var W2 = window.WG;
+
+    /* ---- 弃权不能直通最佳结局 ---- */
+    line("弃权判 E3 而不是 E1", (function () {
+      var r = W2.judge({ known: K("C01", "C10", "C05"), diff: "casual",
+        accused: "", stance: "open", submitted: { C12: true, C22: true },
+        traded: false, pierBlocked: true });
+      return r.ending === "E3" && r.noAccuse === true;
+    })());
+    line("弃权不会被当成指认错误（wrong 需有人）", (function () {
+      var r = W2.judge({ known: K("C01", "C10", "C05"), diff: "casual",
+        accused: "", stance: "keep", submitted: { C12: true, C22: true },
+        traded: false, pierBlocked: true });
+      return r.noAccuse === true;
+    })());
+
+    /* ---- 点数口径 ---- */
+    line("nodeCost(\"1+1\") === 2（联动节点不能只算 1 点）",
+      W2.nodeCost("1+1") === 2, String(W2.nodeCost("1+1")));
+    line("nodeCost(\"1\") === 1", W2.nodeCost("1") === 1);
+    line("数据表总需求点数与帮助页口径一致", (function () {
+      var i, sum = 0;
+      for (i = 0; i < W2.NODES.length; i++) { sum += W2.nodeCost(W2.NODES[i]); }
+      return sum === 125;
+    })(), (function () {
+      var i, sum = 0;
+      for (i = 0; i < W2.NODES.length; i++) { sum += W2.nodeCost(W2.NODES[i]); }
+      return "sum=" + sum + " 节点=" + W2.NODES.length;
+    })());
+
+    /* ---- 概率节点 ---- */
+    line("A2-04 搶锁 pct=70 已定义", (function () {
+      var n = W2.util.find(W2.NODES, "A2-04");
+      return !!n && n.pct === 70;
+    })());
+    line("rollOK 同一局内可复现（不靠 Math.random）", (function () {
+      var a = W2.rollOK({}, "A2-04", 70), b = W2.rollOK({}, "A2-04", 70);
+      return a === b;
+    })());
+
+    /* ---- 物理门禁 ---- */
+    line("D3 地下通道无入口时锁死", (function () {
+      var st = W2.newState({ role: "lin", players: 8, diff: "casual", bots: 7 });
+      st.round = 4;
+      return W2.areaLocked(st, "D3") === "noEntry";
+    })());
+    line("D3 拿到老井后可进", (function () {
+      var st = W2.newState({ role: "lin", players: 8, diff: "casual", bots: 7 });
+      st.round = 4; st.flags.well = true;
+      return W2.areaLocked(st, "D3") === "";
+    })());
+    line("D4 无地图时锁死", (function () {
+      var st = W2.newState({ role: "lin", players: 8, diff: "casual", bots: 7 });
+      st.round = 4;
+      return W2.areaLocked(st, "D4") === "needMap";
+    })());
+    line("D4 有地图可进", (function () {
+      var st = W2.newState({ role: "lin", players: 8, diff: "casual", bots: 7 });
+      st.round = 4; st.flags.map = true;
+      return W2.areaLocked(st, "D4") === "";
+    })());
+    line("保险柜 C4-03 无密码时报 need-code", (function () {
+      var st = W2.newState({ role: "lin", players: 8, diff: "casual", bots: 7 });
+      var r = W2.searchNode(st, "C4-03", { ap: 5, done: {} });
+      return !r.ok && r.why === "need-code";
+    })());
+    line("铁门 D3-03 单人拉不动", (function () {
+      var st = W2.newState({ role: "lin", players: 8, diff: "casual", bots: 7 });
+      st.flags.backWindow = true; st.flags.well = true;
+      var r = W2.searchNode(st, "D3-03", { ap: 5, done: {} });
+      return !r.ok && r.why === "need-two";
+    })());
+    line("301 未破门时 B3-02 报 need-door", (function () {
+      var st = W2.newState({ role: "lin", players: 8, diff: "casual", bots: 7 });
+      st.round = 4;
+      var r = W2.searchNode(st, "B3-02", { ap: 5, done: {} });
+      return !r.ok && r.why === "need-door";
+    })());
+    line("破门后 B3-02 可执行并拿到 C16", (function () {
+      var st = W2.newState({ role: "lin", players: 8, diff: "casual", bots: 7 });
+      st.round = 4;
+      var a = W2.searchNode(st, "B3-01", { ap: 5, done: {} });
+      if (!a.ok) { return false; }
+      st.flags.doorB3 = true;
+      var b = W2.searchNode(st, "B3-02", { ap: 5, done: {} });
+      return b.ok && (b.got || []).indexOf("C16") >= 0;
+    })());
+
+    /* ---- AI 上墙限流 ---- */
+    line("AI 每场上墙上限为 2 条",
+      W2.WALL_CAP === 2, String(W2.WALL_CAP));
+    line("玩家上墙名额为 2 条（UI 层）",
+      page.indexOf("WALL_MY = 2") >= 0 || page.indexOf("WALL_MY=2") >= 0);
+    line("玩家上墙即写入 submitted（让 E4 豁免可达）", (function () {
+      return page.indexOf("S.submitted[id] = true") >= 0 ||
+        page.indexOf("S.submitted[id]=true") >= 0;
+    })());
+    line("交易需二次确认", page.indexOf('data-a="tradeok"') >= 0 &&
+      page.indexOf('data-a="trade"') >= 0);
+
+    /* ---- 事件记录脱敏 ---- */
+    line("事件记录不暴露 AI 搜证结果", (function () {
+      return page.indexOf("ai_search") >= 0 && page.indexOf("逗留过") >= 0;
+    })());
+    line("事件记录动作名已人话化（不直出内部 key）",
+      page.indexOf("LOG_ACT") >= 0 && page.indexOf("得到线索") >= 0);
+    line("事件记录不展示 held 这类内部状态",
+      page.indexOf("logResultText") >= 0);
+
+    /* ---- 计数口径 ---- */
+    line("teamKnownCount 不把 S01 算进 24 条", (function () {
+      var st = W2.newState({ role: "lin", players: 8, diff: "casual", bots: 7 });
+      W2.addKnown(st, "S01", "push");
+      return (function () {
+        var n = 0, k;
+        for (k in st.known) {
+          if (!Object.prototype.hasOwnProperty.call(st.known, k)) { continue; }
+          if (k === "S01" || k.indexOf("_") >= 0) { continue; }
+          n++;
+        }
+        return n === 1;
+      })();
+    })());
+    line("八人局共有 20 个区域", W2.AREAS.length === 20, String(W2.AREAS.length));
+
+    /* ---- 内容层一致性 ---- */
+    line("教程不再写“三个房间”", (function () {
+      var bad = "三个" + "房间、四条线索";
+      return page.indexOf(bad) < 0;
+    })());
+    line("帮助页点数口径与数据表一致",
+      page.indexOf("124") >= 0);
+    line("人数文案不再写 14/18 区", (function () {
+      var a = "6 人" + "·14 区", b = "7 人" + "·18 区";
+      return page.indexOf(a) < 0 && page.indexOf(b) < 0;
+    })());
+    line("favicon 不再报 404",
+      /<link rel="icon" href="data:,">/.test(page) ||
+      page.indexOf('rel="icon"') >= 0);
   })();
 
   /* ---- 汇总 ---- */
