@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="version" content="3.4.0">
+<meta name="version" content="3.5.0">
 <meta name="format-detection" content="telephone=no">
 <meta name="theme-color" content="#0d1417">
 <link rel="icon" href="data:,">
@@ -13,7 +13,7 @@
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;padding:0;background:#0b1113;color:#d9e4e6;
 font-family:-apple-system,BlinkMacSystemFont,'PingFang SC','Hiragino Sans GB','Microsoft YaHei',sans-serif;
-font-size:15px;line-height:1.65;overflow-x:hidden}
+font-size:15px;line-height:1.65;overflow-x:clip}
 body{min-height:100vh}
 #app{max-width:520px;margin:0 auto;padding:12px 12px 158px;min-height:100vh}
 .card{background:#121b1e;border:1px solid #223238;border-radius:10px;padding:14px;margin:0 0 10px}
@@ -103,7 +103,7 @@ var CSS = [
 "*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}",
 "html,body{margin:0;padding:0;background:#0b1113;color:#d9e4e6;",
 "font-family:-apple-system,BlinkMacSystemFont,'PingFang SC','Hiragino Sans GB','Microsoft YaHei',sans-serif;",
-"font-size:15px;line-height:1.65;overflow-x:hidden}",
+"font-size:15px;line-height:1.65;overflow-x:clip}",
 "body{min-height:100vh}",
 "#app{max-width:520px;margin:0 auto;padding:12px 12px 158px;min-height:100vh}",
 ".card{background:#121b1e;border:1px solid #223238;border-radius:10px;padding:14px;margin:0 0 10px}",
@@ -186,7 +186,7 @@ var CSS = [
 
 </script>
 <script>
-var VERSION="3.4.0";
+var VERSION="3.5.0";
 var AP_PER_ROUND=5;
 var VERSION_DATE="2026-12-14";
 
@@ -1856,14 +1856,18 @@ why:"鞋分在门内外、鞋底是湿泥、门缝被塞了纸条——三条都
     var h = '<div class="card"><div class="hd"><h1>开局设置</h1></div>';
     /* 6/7 人局会有角色退场。原来选了退场角色会被静默改成陈默，
        玩家以为自己在演许澄，实际拿到的是陈默的卡。这里直接标明并禁用。 */
-    var curPl = (window.__setup && window.__setup.players) || 8;
+    var su = window.__setup || { role: 'lin', players: 8, diff: 'casual', bots: 7, botLv: 2 };
+    var curPl = su.players || 8;
+    var curRole = su.role || 'lin';
+    var curDiff = su.diff || 'casual';
+    var curLv = parseInt(su.botLv, 10) || 2;
     var dropIds = (curPl === 6) ? ["xu", "luo"] : (curPl === 7 ? ["luo"] : []);
     h += '<div class="fl">你扮演的角色</div><select class="sel" data-f="role">';
     var i;
     for (i = 0; i < ROLES.length; i++) {
       var gone = dropIds.indexOf(ROLES[i].id) >= 0;
       h += '<option value="' + ROLES[i].id + '"' +
-        (ROLES[i].id === "lin" ? " selected" : "") + (gone ? " disabled" : "") + ">" +
+        (ROLES[i].id === curRole ? " selected" : "") + (gone ? " disabled" : "") + ">" +
         esc(ROLES[i].name + " · " + ROLES[i].job + " · " + ROLES[i].age + " 岁" +
           (gone ? "（本人数局退场）" : "")) + "</option>";
     }
@@ -1877,14 +1881,14 @@ why:"鞋分在门内外、鞋底是湿泥、门缝被塞了纸条——三条都
     /* 区域数一律 20：6/7 人局改的是"哪些节点的内容被裁掉、哪几条线索转成环境线索"，
        不是把区域关掉。原来写 18 区 / 14 区，和实际打开的地图对不上。 */
     h += '<div class="fl">人数</div><select class="sel" data-f="players">';
-    h += '<option value="8" selected>8 人 · 20 区全开 · 五结局全可用</option>';
-    h += '<option value="7">7 人 · 20 区 · 保留 C13/C15/C23</option>';
-    h += '<option value="6">6 人 · 20 区 · C14 移入保险柜</option>';
+    h += '<option value="8"' + (curPl === 8 ? " selected" : "") + '>8 人 · 20 区全开 · 五结局全可用</option>';
+    h += '<option value="7"' + (curPl === 7 ? " selected" : "") + '>7 人 · 20 区 · 保留 C13/C15/C23</option>';
+    h += '<option value="6"' + (curPl === 6 ? " selected" : "") + '>6 人 · 20 区 · C14 移入保险柜</option>';
     h += "</select>";
 
     h += '<div class="fl">难度</div><select class="sel" data-f="diff">';
     for (i = 0; i < LEVELS.length; i++) {
-      h += '<option value="' + LEVELS[i].k + '"' + (LEVELS[i].k === "casual" ? " selected" : "") + ">" +
+      h += '<option value="' + LEVELS[i].k + '"' + (LEVELS[i].k === curDiff ? " selected" : "") + ">" +
         esc(LEVELS[i].n + " · " + LEVELS[i].d) + "</option>";
     }
     h += "</select>";
@@ -1897,12 +1901,12 @@ why:"鞋分在门内外、鞋底是湿泥、门缝被塞了纸条——三条都
     h += "</select>";
 
     h += '<div class="fl">AI 能力</div><select class="sel" data-f="botLv">';
-    h += '<option value="1">L1 应答 · 只答是/否，不自己搜证</option>';
-    h += '<option value="2" selected>L2 搜证 · 默认，会翻节点并在会上出示</option>';
-    h += '<option value="3">L3 推理 · 熟手，会议三会给出倾向（不指认）</option>';
+    h += '<option value="1"' + (curLv === 1 ? " selected" : "") + '>L1 应答 · 只答是/否，不自己搜证</option>';
+    h += '<option value="2"' + (curLv === 2 ? " selected" : "") + '>L2 搜证 · 默认，会翻节点并在会上出示</option>';
+    h += '<option value="3"' + (curLv === 3 ? " selected" : "") + '>L3 推理 · 熟手，会议三会给出倾向（不指认）</option>';
     h += "</select>";
 
-    h += '<p class="hint">其余 7 个席位由 AI 补位（头像常驻 BOT 角标、发言标 AI），' +
+    h += '<p class="hint">其余 ' + nb + ' 个席位由 AI 补位（头像常驻 BOT 角标、发言标 AI），' +
       '胜负只统计真人。AI 只读自己的视图，不做全知推理。</p>';
     h += '<div class="row" style="margin-top:10px"><button class="btn pri" data-a="start">进入旅馆</button>' +
       '<button class="btn gh" data-a="home">返回</button></div></div>';
@@ -1928,8 +1932,8 @@ why:"鞋分在门内外、鞋底是湿泥、门缝被塞了纸条——三条都
     h += "</div>";
 
     h += '<div class="card"><div class="hd"><h1>怎么玩</h1></div>' +
-      '<p class="sub">每人每轮 5 点行动点，不累积、不转赠。八个人抢 120 个对象，' +
-      '注定有约 10% 的东西没人碰——这是压力，不是 bug。</p>' +
+      '<p class="sub">每人每轮 5 点行动点，不累积、不转赠。120 个对象一共要 125 点，' +
+      '八个人合计 160 点——点数够，但轮次和上墙名额不够，取舍才是压力所在。</p>' +
       '<p class="sub">搜到的东西先是“持有”，只有你自己看得见；在会议上“上墙”才会变成全场已知。' +
       '判定只看团队已知，所以藏得太久也会输。</p>' +
       '<div class="row" style="margin-top:10px"><button class="btn pri" data-a="go">开始探索</button></div></div>';
