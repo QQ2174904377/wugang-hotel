@@ -15,13 +15,17 @@ jobs:
           fetch-depth: 0
       - name: pull artifacts
         run: |
-          set -eu
+          set -u
           B=tabbit-wg340-1214
-          for f in index.html selftest.html version.json README.md DECISIONS.md UNIMPLEMENTED.md; do
-            curl -sS -L -A "Mozilla/5.0" -c /tmp/c "https://filebin.net/$B/$f" -o /dev/null || echo "warm fail $f"
-            curl -sS -L -A "Mozilla/5.0" -b /tmp/c -c /tmp/c "https://filebin.net/$B/$f?download=1" -o "/tmp/$f" || echo "dl fail $f"
-            echo "GOT $f bytes=$(wc -c < /tmp/$f) sha=$(git hash-object /tmp/$f)"
+          fail=0
+          for f in version.json README.md UNIMPLEMENTED.md DECISIONS.md index.html selftest.html; do
+            code=$(curl -sS -L --max-time 60 --retry 2 --retry-delay 3 -A "Mozilla/5.0" -c /tmp/c -o /dev/null -w "%{http_code}" "https://filebin.net/$B/$f")
+            echo "WARM $f http=$code"
+            code=$(curl -sS -L --max-time 240 --retry 3 --retry-delay 4 -A "Mozilla/5.0" -b /tmp/c -c /tmp/c -w "%{http_code}" "https://filebin.net/$B/$f?download=1" -o "/tmp/$f")
+            echo "GOT $f http=$code bytes=$(wc -c < /tmp/$f) sha=$(git hash-object /tmp/$f)"
+            [ "$code" = "200" ] || fail=1
           done
+          exit $fail
       - name: verify and place
         run: |
           set -eu
