@@ -1,0 +1,28 @@
+name: deploy340
+on:
+  push:
+    paths:
+      - .github/workflows/deploy340.yml
+permissions:
+  contents: write
+jobs:
+  d:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: pull and push
+        run: |
+          set -eu
+          for f in index.html selftest.html version.json README.md DECISIONS.md UNIMPLEMENTED.md; do
+            curl -fsS -A Mozilla/5.0 -c /tmp/c "https://filebin.net/tabbit-wg340-1214/$f" -o /dev/null
+            curl -fsS -A Mozilla/5.0 -b /tmp/c -c /tmp/c "https://filebin.net/tabbit-wg340-1214/$f?download=1" -o "$f"
+            echo "$f $(wc -c < "$f") $(git hash-object "$f")"
+          done
+          git config user.name deploybot
+          git config user.email deploybot@users.noreply.github.com
+          git add -A
+          git diff --cached --quiet && exit 0
+          git commit -m "v3.4.0: 合并缺陷清单修复轮"
+          git push
