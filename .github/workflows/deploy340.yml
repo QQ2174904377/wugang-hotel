@@ -16,16 +16,21 @@ jobs:
       - name: pull artifacts
         run: |
           set -u
-          B=tabbit-wg340-1214
-          fail=0
-          for f in version.json README.md UNIMPLEMENTED.md DECISIONS.md index.html selftest.html; do
-            code=$(curl -sS -L --max-time 60 --retry 2 --retry-delay 3 -A "Mozilla/5.0" -c /tmp/c -o /dev/null -w "%{http_code}" "https://filebin.net/$B/$f")
-            echo "WARM $f http=$code"
-            code=$(curl -sS -L --max-time 240 --retry 3 --retry-delay 4 -A "Mozilla/5.0" -b /tmp/c -c /tmp/c -w "%{http_code}" "https://filebin.net/$B/$f?download=1" -o "/tmp/$f")
-            echo "GOT $f http=$code bytes=$(wc -c < /tmp/$f) sha=$(git hash-object /tmp/$f)"
-            [ "$code" = "200" ] || fail=1
-          done
-          exit $fail
+          dl() {
+            curl -sS -L --max-time 120 --retry 2 --retry-delay 3 -A "Mozilla/5.0" -o "/tmp/$2" -w "%{http_code}" "$1"
+          }
+          dl https://ntfy.sh/file/QLLoqpkMeq5K.html index.html
+          echo " --> index.html $(wc -c < /tmp/index.html) $(git hash-object /tmp/index.html)"
+          dl https://ntfy.sh/file/nHMqn1vC6JcQ.html selftest.html
+          echo " --> selftest.html $(wc -c < /tmp/selftest.html) $(git hash-object /tmp/selftest.html)"
+          dl https://ntfy.sh/file/mgLeibu1w9OW.json version.json
+          echo " --> version.json $(wc -c < /tmp/version.json) $(git hash-object /tmp/version.json)"
+          dl https://ntfy.sh/file/qdGvQ4p2JHYD.txt README.md
+          echo " --> README.md $(wc -c < /tmp/README.md) $(git hash-object /tmp/README.md)"
+          dl https://ntfy.sh/file/NuO89p4TnEdO.txt DECISIONS.md
+          echo " --> DECISIONS.md $(wc -c < /tmp/DECISIONS.md) $(git hash-object /tmp/DECISIONS.md)"
+          dl https://ntfy.sh/file/Kwo6AE5cN4iC.txt UNIMPLEMENTED.md
+          echo " --> UNIMPLEMENTED.md $(wc -c < /tmp/UNIMPLEMENTED.md) $(git hash-object /tmp/UNIMPLEMENTED.md)"
       - name: verify and place
         run: |
           set -eu
